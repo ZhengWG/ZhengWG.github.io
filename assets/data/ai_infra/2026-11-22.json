@@ -88,8 +88,16 @@
         "**[FlashInfer 0.7.6rc1](https://github.com/flashinfer-ai/flashinfer/releases/tag/v0.7.6rc1)**（11-20，预发布）— 汇集稀疏 MLA、batch-invariant BF16 MegaMoE/采样、限定 H100 cuDNN dispatch，以及 TMEM/PDL/非有限输入隔离修复；[0.7.5.post1](https://github.com/flashinfer-ai/flashinfer/releases/tag/v0.7.5.post1)仅给 compare，不推断未写明的修复。",
         "**[Strata 0.2.18](https://github.com/Niko1221/Strata/releases/tag/v0.2.18)**（11-21）— 新 strata-hy4 引擎接通 Hy4-Flash、DFly2 和视觉，提供 SQ-64/96/128 量化包；SQ-64 的磁盘包仍约 129.61GB，64GiB RAM 门槛不等于模型仅占 64GB 存储。",
         "**Inkling 2 Mini 的消费级引擎接力：[Basalt 0.5.5](https://github.com/jesdga95/basalt/releases/tag/v0.5.5)（11-21）与 [Maya 1.1.73](https://github.com/mw00/project-maya/releases/tag/v1.1.73)（11-22 UTC）** — 前者给出 5090 投机性能与 KLD；KLD 参考是官方量化权重解成 BF16，非原始 BF16。后者把实验支持扩至 8GB NVIDIA、V100/RTX20 和部分 AMD，8GB 卡仍需约 13GB 主存，RX7000/9000 尚未实测。",
-        "**llama.cpp 连续构建按能力合看**（11-21～22 UTC）— [b12629](https://github.com/ggml-org/llama.cpp/releases/tag/b12629)为 Adreno 850 多种 Q 格式补 OpenCL coopmat GEMM；[b12619](https://github.com/ggml-org/llama.cpp/releases/tag/b12619)接通 Hibiki 实时双工；[b12617](https://github.com/ggml-org/llama.cpp/releases/tag/b12617)增加 SYCL 分列块 GDN。它们是不同 commit 的构建标签，不是三个独立大版本。",
-        "🤗 模型 / 权重发布",
+        "**llama.cpp 连续构建按能力合看**（11-21～22 UTC）— [b12629](https://github.com/ggml-org/llama.cpp/releases/tag/b12629)为 Adreno 850 多种 Q 格式补 OpenCL coopmat GEMM；[b12619](https://github.com/ggml-org/llama.cpp/releases/tag/b12619)接通 Hibiki 实时双工；[b12617](https://github.com/ggml-org/llama.cpp/releases/tag/b12617)增加 SYCL 分列块 GDN。它们是不同 commit 的构建标签，不是三个独立大版本。"
+      ]
+    },
+    {
+      "id": "models",
+      "title": {
+        "zh": "模型 / 权重发布",
+        "en": "Model and weight releases"
+      },
+      "blocks": [
         "本节为官方博客/模型卡触发的补采，核心 HF 模型抓取为 0；发布日期按公告，仓库 createdAt 更早，不把建仓时间当首发。",
         "**[thinkingmachines/Inkling-2-Mini](https://huggingface.co/thinkingmachines/Inkling-2-Mini)** — 11-20 发布，采集时 3467 likes；约 26B 的文本/图像 MoE，循环核心重复 3 次，原生低比特权重与 DSpark 草稿配套。推理代价由层访问次数及每 pass 缓存共同决定。",
         "**[thinkingmachines/TML-d24-varloop-research](https://huggingface.co/thinkingmachines/TML-d24-varloop-research)** — 11-20 发布，33 likes；同组权重可选循环次数，用来研究算量、质量和缓存的关系。作者明确不建议生产/面向用户部署，训练后阶段也与固定循环 Mini 不同，不能直接横比质量。"

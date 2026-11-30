@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="454" viewBox="0 0 680 454" role="img" aria-labelledby="title desc">
+  <title id="title">一行梯度压成一个数，能留下多少信息？</title>
+  <desc id="desc">演算示例。四维梯度为 3、4、0、0。沿第一维投影只保留平方范数的 36%。若输入激活拟合出的单位方向为 0.6、0.8、0、0，则投影为 5，回投后保留 100%。</desc>
+  <rect x="0" y="0" width="680" height="454" rx="16" fill="#f6f8f9"/>
+  <text x="25" y="40" font-family="sans-serif" font-weight="bold" font-size="24" fill="#142d37">一个投影值能保留多少梯度？</text>
+  <text x="25" y="69" font-family="sans-serif" font-size="17" fill="#425e69">演算示例 · 单行权重梯度 G · 输入宽度 4 · 投影秩 1</text>
+  <rect x="24" y="86" width="632" height="55" rx="7" fill="#e5eef0"/>
+  <text x="40" y="120" font-family="sans-serif" font-size="19" font-weight="bold" fill="#1d3f4b">G = (3, 4, 0, 0)　　 平方范数 = 3² + 4² = 25</text>
+  <rect x="24" y="155" width="632" height="111" rx="9" fill="#ffffff"/>
+  <text x="40" y="183" font-family="sans-serif" font-size="18" font-weight="bold" fill="#82501c">基只沿第 1 维　q = (1, 0, 0, 0)</text>
+  <text x="40" y="213" font-family="sans-serif" font-size="17" fill="#293f4a">投影 G·q = 3　　 回投 3q = (3, 0, 0, 0)</text>
+  <rect x="41" y="230" width="270" height="14" rx="5" fill="#e9edef"/>
+  <rect x="41" y="230" width="97.2" height="14" rx="5" fill="#a95a24"/>
+  <text x="327" y="244" font-family="sans-serif" font-size="17" fill="#69431b">保留 9 / 25 = 36%</text>
+  <rect x="24" y="277" width="632" height="112" rx="9" fill="#ffffff"/>
+  <text x="40" y="307" font-family="sans-serif" font-size="18" font-weight="bold" fill="#116c70">设激活拟合得到　q = (0.6, 0.8, 0, 0)</text>
+  <text x="40" y="337" font-family="sans-serif" font-size="17" fill="#293f4a">投影 3×0.6 + 4×0.8 = 5　　 回投 5q = (3, 4, 0, 0)</text>
+  <rect x="41" y="354" width="270" height="14" rx="5" fill="#116c70"/>
+  <text x="327" y="368" font-family="sans-serif" font-size="17" fill="#115e62">保留 25 / 25 = 100%</text>
+  <text x="27" y="420" font-family="sans-serif" font-size="16" fill="#425e69">两条都只存 1 个梯度值，另需保存各行共用的基。</text>
+  <text x="27" y="443" font-family="sans-serif" font-size="16" fill="#425e69">当实际梯度偏离拟合方向，回投会丢失正交分量。</text>
+</svg>

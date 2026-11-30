@@ -89,8 +89,16 @@
         "**Basalt 0.5.6（11-23）** — 所有模型的活跃 slot 可共享一轮权重读取；Inkling RAM 专家由 CPU 计算以减少跨总线搬运，另修 Hy4 Engram epsilon 导致的杂散输出。性能取决于模型 pack、卡和负载。 [发布说明](https://github.com/jesdga95/basalt/releases/tag/v0.5.6)",
         "**Maya 1.1.74（11-22）** — Inkling 扩展 Windows、Linux 双卡与长上下文，空 KV 空间可临时容纳专家；提供 512K/1M 选项但仍推荐至 262K，多聊天同时回答另有“专家全在单卡”条件。 [发布说明](https://github.com/mw00/project-maya/releases/tag/v1.1.74)",
         "**Strata 0.2.20（11-22）** — 三类 MoE 引擎统一 GPU/RAM/CPU/SSD 规划并完善自动 KV offload；修 NVFP4 scale、长 prompt NaN 与部分 CPU 非法指令问题。低显存“能跑”不等于保持高吞吐。 [发布说明](https://github.com/Niko1221/Strata/releases/tag/v0.2.20)",
-        "**llama.cpp 连续构建精选（11-22～23）** — 关注 [b12642](https://github.com/ggml-org/llama.cpp/releases/tag/b12642) 修 host 权重被多节点共用时专家拷贝不全、[b12643](https://github.com/ggml-org/llama.cpp/releases/tag/b12643) 修 Qwen 音频尾部 padding 额外 token、[b12648](https://github.com/ggml-org/llama.cpp/releases/tag/b12648) 加 OpenCL Q4_K 投机 verify GEMM，以及 [b12632](https://github.com/ggml-org/llama.cpp/releases/tag/b12632) 修 CDNA3 NVFP4 scale 被二次减半；这些是构建标签，非 4 个大版本。",
-        "🤗 模型 / 权重发布",
+        "**llama.cpp 连续构建精选（11-22～23）** — 关注 [b12642](https://github.com/ggml-org/llama.cpp/releases/tag/b12642) 修 host 权重被多节点共用时专家拷贝不全、[b12643](https://github.com/ggml-org/llama.cpp/releases/tag/b12643) 修 Qwen 音频尾部 padding 额外 token、[b12648](https://github.com/ggml-org/llama.cpp/releases/tag/b12648) 加 OpenCL Q4_K 投机 verify GEMM，以及 [b12632](https://github.com/ggml-org/llama.cpp/releases/tag/b12632) 修 CDNA3 NVFP4 scale 被二次减半；这些是构建标签，非 4 个大版本。"
+      ]
+    },
+    {
+      "id": "models",
+      "title": {
+        "zh": "模型 / 权重发布",
+        "en": "Model and weight releases"
+      },
+      "blocks": [
         "（核心盘所监控组织今日未保留新权重；不将引擎支持公告当作权重首发。）"
       ]
     },
