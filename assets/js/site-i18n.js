@@ -40,7 +40,7 @@ const englishCopy = {
   '工具调用、工作流与工程任务自动化。': 'Tool use, workflows, and automation for engineering tasks.',
   '计算机视觉与机器人控制相关的学习与探索。': 'Learning and exploration in computer vision and robotics control.',
   '开源参与': 'Open-source involvement',
-  'Collaborator；': 'Collaborator; ', 'Committer。': 'Committer.',
+  'Committer。': 'Committer.',
   'SGLang 是大语言模型与多模态模型推理框架；vLLM-Omni 关注多模态推理与服务。参与记录可在': 'SGLang is an inference framework for large language and multimodal models; vLLM-Omni focuses on multimodal inference and serving. Contributions are available on ',
   '查看。': '.',
   '关于这些笔记': 'About these notes',
