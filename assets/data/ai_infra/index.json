@@ -1,8 +1,13 @@
 {
   "schema_version": 1,
-  "latest": "2026-12-01",
+  "latest": "2026-12-02",
   "language": "zh-Hans",
   "reports": [
+    {
+      "date": "2026-12-02",
+      "file": "2026-12-02.json",
+      "items": 48
+    },
     {
       "date": "2026-12-01",
       "file": "2026-12-01.json",
@@ -67,11 +72,6 @@
       "date": "2026-11-17",
       "file": "2026-11-17.json",
       "items": 64
-    },
-    {
-      "date": "2026-11-16",
-      "file": "2026-11-16.json",
-      "items": 55
     }
   ],
   "repos": [
@@ -227,6 +227,11 @@
     },
     {
       "repo": "mw00/project-maya",
+      "prs": false,
+      "releases": true
+    },
+    {
+      "repo": "simplexai-labs/PolyStrata",
       "prs": false,
       "releases": true
     },
