@@ -1,8 +1,13 @@
 {
   "schema_version": 1,
-  "latest": "2026-12-02",
+  "latest": "2026-12-03",
   "language": "zh-Hans",
   "reports": [
+    {
+      "date": "2026-12-03",
+      "file": "2026-12-03.json",
+      "items": 46
+    },
     {
       "date": "2026-12-02",
       "file": "2026-12-02.json",
@@ -67,11 +72,6 @@
       "date": "2026-11-18",
       "file": "2026-11-18.json",
       "items": 60
-    },
-    {
-      "date": "2026-11-17",
-      "file": "2026-11-17.json",
-      "items": 64
     }
   ],
   "repos": [
@@ -233,6 +233,11 @@
     {
       "repo": "simplexai-labs/PolyStrata",
       "prs": false,
+      "releases": true
+    },
+    {
+      "repo": "opensetlabs/openset-llm",
+      "prs": true,
       "releases": true
     },
     {
