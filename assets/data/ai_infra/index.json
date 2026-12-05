@@ -1,8 +1,13 @@
 {
   "schema_version": 1,
-  "latest": "2026-12-03",
+  "latest": "2026-12-05",
   "language": "zh-Hans",
   "reports": [
+    {
+      "date": "2026-12-05",
+      "file": "2026-12-05.json",
+      "items": 47
+    },
     {
       "date": "2026-12-03",
       "file": "2026-12-03.json",
@@ -67,11 +72,6 @@
       "date": "2026-11-19",
       "file": "2026-11-19.json",
       "items": 68
-    },
-    {
-      "date": "2026-11-18",
-      "file": "2026-11-18.json",
-      "items": 60
     }
   ],
   "repos": [
@@ -272,6 +272,11 @@
     },
     {
       "repo": "huggingface/trl",
+      "prs": true,
+      "releases": true
+    },
+    {
+      "repo": "zellige-ai/basinkv",
       "prs": true,
       "releases": true
     }

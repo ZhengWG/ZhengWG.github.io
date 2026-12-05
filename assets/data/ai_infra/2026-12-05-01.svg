@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="820" height="300" viewBox="0 0 820 300">
+  <title>用组最大值缩小 top-k 候选范围</title>
+  <desc>简化演算中，三个组最大值为 5、13、12。前两名的下界为 12，第一组无需再读，最终保留 13 和 12。</desc>
+  <rect x="0" y="0" width="820" height="300" rx="14" fill="#f4f7fa"/>
+  <text x="30" y="40" font-family="sans-serif" font-size="23" font-weight="bold" fill="#172f46">一行词表取前两名，哪一组可以跳过？</text>
+  <text x="30" y="70" font-family="sans-serif" font-size="16" fill="#405569">演算示例 · 横向为词表位置，每组 4 个 logit，分数无单位</text>
+  <rect x="30" y="93" width="238" height="88" rx="8" fill="#e1e6eb"/>
+  <rect x="289" y="93" width="238" height="88" rx="8" fill="#d9eee9"/>
+  <rect x="548" y="93" width="242" height="88" rx="8" fill="#d9eee9"/>
+  <text x="48" y="124" font-family="sans-serif" font-size="20" fill="#334557">A　 3　 1　 5　 0</text>
+  <text x="308" y="124" font-family="sans-serif" font-size="20" fill="#164d40">B　 9　13　 2　 7</text>
+  <text x="565" y="124" font-family="sans-serif" font-size="20" fill="#164d40">C　 4　 8　12　 6</text>
+  <text x="48" y="160" font-family="sans-serif" font-size="18" fill="#334557">组最大值　5</text>
+  <text x="308" y="160" font-family="sans-serif" font-size="18" fill="#164d40">组最大值　13</text>
+  <text x="565" y="160" font-family="sans-serif" font-size="18" fill="#164d40">组最大值　12</text>
+  <text x="30" y="220" font-family="sans-serif" font-size="20" fill="#172f46">已找到 13 和 12，故第二名至少为 12。A 组最高只有 5。</text>
+  <text x="30" y="261" font-family="sans-serif" font-size="19" fill="#16634e">第二遍只需检查 B、C 两组的 8 个值，最终保留 13、12。</text>
+</svg>
