@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="448" viewBox="0 0 680 448" role="img" aria-labelledby="title desc">
+  <title id="title">下一层专家提前多久上卡？</title>
+  <desc id="desc">演算示例。本层计算 2 毫秒，下层专家搬运 3 毫秒。串行需 5 毫秒；使用独立拷贝流后，下层在第 3 毫秒可以使用权重。本层算完时仍需等待 1 毫秒。</desc>
+  <rect x="0" y="0" width="680" height="448" rx="16" fill="#f6f8f9"/>
+  <text x="26" y="41" font-family="sans-serif" font-size="25" font-weight="bold" fill="#142d37">下一层专家提前多久上卡？</text>
+  <text x="26" y="69" font-family="sans-serif" font-size="17" fill="#425e69">全 FP4 预填充 · 单层演算 · 假设下层所需专家均可预取</text>
+  <rect x="23" y="89" width="634" height="118" rx="12" fill="#ffffff"/>
+  <text x="39" y="119" font-family="sans-serif" font-size="18" font-weight="bold" fill="#142d37">原路径</text>
+  <text x="39" y="153" font-family="sans-serif" font-size="16" fill="#425e69">本层计算</text>
+  <text x="39" y="188" font-family="sans-serif" font-size="16" fill="#425e69">下层搬运</text>
+  <rect x="188" y="132" width="160" height="29" rx="4" fill="#116c70"/>
+  <text x="268" y="152" text-anchor="middle" font-family="sans-serif" font-size="16" fill="#ffffff">2 ms</text>
+  <rect x="348" y="167" width="240" height="29" rx="4" fill="#a1481d"/>
+  <text x="468" y="187" text-anchor="middle" font-family="sans-serif" font-size="16" fill="#ffffff">3 ms</text>
+  <rect x="23" y="218" width="634" height="124" rx="12" fill="#ffffff"/>
+  <text x="39" y="248" font-family="sans-serif" font-size="18" font-weight="bold" fill="#142d37">启用预取</text>
+  <text x="39" y="282" font-family="sans-serif" font-size="16" fill="#425e69">本层计算</text>
+  <text x="39" y="317" font-family="sans-serif" font-size="16" fill="#425e69">下层搬运</text>
+  <rect x="188" y="261" width="160" height="29" rx="4" fill="#116c70"/>
+  <text x="268" y="281" text-anchor="middle" font-family="sans-serif" font-size="16" fill="#ffffff">2 ms</text>
+  <rect x="348" y="261" width="80" height="29" rx="4" fill="#f4ddbf"/>
+  <text x="388" y="281" text-anchor="middle" font-family="sans-serif" font-size="15" fill="#663b17">等 1 ms</text>
+  <rect x="188" y="296" width="240" height="29" rx="4" fill="#a1481d"/>
+  <text x="308" y="316" text-anchor="middle" font-family="sans-serif" font-size="16" fill="#ffffff">3 ms</text>
+  <text x="439" y="316" font-family="sans-serif" font-size="16" fill="#142d37">完成后发布槽位</text>
+  <text x="38" y="368" font-family="sans-serif" font-size="15" fill="#425e69">经过时间（ms）</text>
+  <path d="M188 349 H588 M188 348 v7 M268 348 v7 M348 348 v7 M428 348 v7 M508 348 v7 M588 348 v7" fill="none" stroke="#698089"/>
+  <text x="188" y="374" text-anchor="middle" font-family="sans-serif" font-size="15" fill="#425e69">0</text>
+  <text x="268" y="374" text-anchor="middle" font-family="sans-serif" font-size="15" fill="#425e69">1</text>
+  <text x="348" y="374" text-anchor="middle" font-family="sans-serif" font-size="15" fill="#425e69">2</text>
+  <text x="428" y="374" text-anchor="middle" font-family="sans-serif" font-size="15" fill="#425e69">3</text>
+  <text x="508" y="374" text-anchor="middle" font-family="sans-serif" font-size="15" fill="#425e69">4</text>
+  <text x="588" y="374" text-anchor="middle" font-family="sans-serif" font-size="15" fill="#425e69">5</text>
+  <text x="38" y="421" font-family="sans-serif" font-size="18" font-weight="bold" fill="#142d37">下层可开始计算的时刻从第 5 ms 提前到第 3 ms。</text>
+</svg>

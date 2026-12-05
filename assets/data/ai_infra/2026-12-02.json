@@ -1,0 +1,96 @@
+{
+  "date": "2026-12-02",
+  "language": "zh-Hans",
+  "sections": [
+    {
+      "id": "highlights",
+      "title": {
+        "zh": "今日要点",
+        "en": "Highlights"
+      },
+      "blocks": [
+        "Amazon Ergo 开放权重后，自部署团队可以按负载选择投机解码配置。在 8 张 B300 上，vLLM 每轮固定验证 8 个草稿 token，单请求解码从 101.4 提到 300.9 tok/s，改用自适应验证只再增至 301.9。到 256 并发，自适应验证把总输出从固定方案的 12,590 提到 14,368 tok/s。长短请求混批可先沿用首发配方的固定验证和负载均衡解码。高并发且计算已饱和的服务，值得用自己的流量复测自适应验证。[vLLM 首发配方](https://vllm.ai/blog/2026-12-01-amazon-ergo) · [原始吞吐曲线](https://vllm.ai/blog-assets/interactive_pages/amazon-ergo-dspark-throughput.html)"
+      ]
+    },
+    {
+      "id": "deep_read",
+      "title": {
+        "zh": "技术深读",
+        "en": "Technical deep dives"
+      },
+      "blocks": [
+        "**Ergo 自部署时，每轮要验证几个草稿 token？** Amazon 12 月 1 日发布 Ergo，1.1T 总参数、每 token 激活 55B，支持 1M 上下文。MXFP4、MXFP8、BF16 主模型和五层 DSpark 草稿均可直接下载，vLLM 首发镜像和 SGLang 均可运行。按 Ergo 许可，经营模型托管业务且与关联方合计总收入在任一连续 12 个月超过 2,000 万美元时，在该业务中提供 Ergo 需另签协议。[权重](https://huggingface.co/Amazon-FMR/Ergo) · [许可第 3 条](https://huggingface.co/Amazon-FMR/Ergo/blob/main/LICENSE.md) · [SGLang 配方](https://www.lmsys.org/blog/2026-12-01-amazon-ergo/)\n↳ **全批共用验证预算。** 草稿先提出候选，目标模型再验证。某请求的第二个候选只有在第一个也通过时才有用。主机用先前取得的逐位置置信度连乘，结合启动时测得的各批形耗时，选出预计每毫秒产出最多 token 的全批预算。预算不足时，GPU 用当前置信度给各请求分配名额，只保留连续前缀，随后由目标模型验收。[预算计算](https://github.com/vllm-project/vllm/blob/8f01832a3f38c69a6466e414c355348ae66f0d8f/vllm/v1/worker/gpu/spec_decode/adaptive_verification.py#L428-L471) · [设备端分配](https://github.com/vllm-project/vllm/blob/8f01832a3f38c69a6466e414c355348ae66f0d8f/vllm/v1/worker/gpu/spec_decode/adaptive_verification.py#L539-L558)\n↳ **沿图复算一次。** 上游单测给两条请求各两个草稿。高置信请求的两个位置存活率依次为 0.90、0.81，低置信请求为 0.10、0.01。两个必算位置加一个草稿仍只需 1 ms，再加一个就跳到 100 ms。按用例的成本表，全验要处理 6 个位置，最优预算只额外验绿色的第一个草稿。图中时间为单测输入。[输入与预期预算](https://github.com/vllm-project/vllm/blob/8f01832a3f38c69a6466e414c355348ae66f0d8f/tests/v1/spec_decode/test_adaptive_verification.py#L326-L343)\n↳ **读实测时同时看接受长度和吞吐。** 8 × B300、TP8/EP8、MXFP4，386 条真实文本提示，温度 1、top-p 0.99、最多输出 1,024 token，重置前缀缓存。256 并发下，关闭投机、固定验证、自适应验证分别输出 7,600、12,590、14,368 tok/s。图表报告的平均接受长度从固定方案的 3.52 降至自适应的 3.22，吞吐仍可上升。上线前可按并发与上下文长度交叉回放，记录总输出、P99 逐 token 延迟及实际验证宽度。公开曲线尚未给出百万上下文长短混批的同组对照。[原始实验](https://vllm.ai/blog-assets/interactive_pages/amazon-ergo-dspark-throughput.html) · [首发配置的适用条件](https://vllm.ai/blog/2026-12-01-amazon-ergo#dspark)\n↳ **训练采样另有配方。** SkyRL 的 LoRA 验证在 64 张 GB200 上用 vLLM 起草 7 个 token，训练器回放采样时选中的专家。DAPO-Math-17K 训练 50 步后，AIME 2024 的 mean@8 从 30.4% 升到 37.5%。这组实验可用于校验采样与训练的一致性。[训练曲线与实现入口](https://vllm.ai/blog/2026-12-01-amazon-ergo#reinforcement-learning-in-vllm)"
+      ],
+      "diagrams": {
+        "0": {
+          "alt": "两个请求争用一个草稿验证名额，高置信请求的第一个草稿以 0.90 的存活率入选",
+          "file": "2026-12-02-01.svg"
+        }
+      }
+    },
+    {
+      "id": "updates",
+      "title": {
+        "zh": "其他动态",
+        "en": "Other updates"
+      },
+      "blocks": [
+        "**推理引擎与服务（13 条）**",
+        "**TensorRT-LLM 1.4.0rc5 列出长请求的停服条件** · 候选版已发布。默认 V2 缓存管理器开启分块预填充后，单请求超过 KV 容量可能导致整个服务退出。Blackwell 上的 Qwen3.5 MoE 使用 FP8 KV 和 64-token 页时还可能挂起或输出错误。升级压测应覆盖这两种配置。[发行说明](https://github.com/NVIDIA/TensorRT-LLM/releases/tag/v1.4.0rc5)",
+        "**BasinKV 把长历史移到主存或 NVMe** · 实现已公开。每个全注意力头只在 GPU 留定长工作集，再预取相关块。作者用 SGLang、单 H100 80 GB、Qwen3.8-27B-FP8 跑 16 路 64K 请求，总输出从原生 FP8 KV 的 358.0 升至 470.4 tok/s，16 个检索口令全部找回。[实现与分引擎对照](https://github.com/zellige-ai/basinkv)",
+        "**TensorRT-LLM 降低 DeepSeek-R1 加载时的主机内存峰值** · 已合入。NVFP4 的 Modeling V2 加载器读完最后一个使用者就释放对应的 checkpoint 张量。在两个 GB300 托盘、DEP8 的在线专家负载均衡实验中，每节点匿名内存峰值从约 580 GB 降到 240–290 GB。[加载路径与实测](https://github.com/NVIDIA/TensorRT-LLM/pull/22797)",
+        "**vLLM 提议让混合模型的缓存组各自选择块大小** · 草稿。分配器统一发放等大的内存区，每组按自己的块长切分。注意力可沿用后端偏好的小块，前缀命中也可停在区内，减少为了匹配 Mamba 状态而扩大注意力块的浪费。[设计与实现](https://github.com/vllm-project/vllm/pull/71224)",
+        "**SGLang 在预填充时分片 Kimi 的稠密权重** · 待合入。两个 GB300 托盘、144 并发的 AgentX 回放中，预取权重的配置将调整后 P99 首 token 延迟从 86.1 降到 76.9 秒，每卡输入吞吐约持平。两组主机 HiCache 设置相差 10 GiB。[布局与回放](https://github.com/sgl-project/sglang/pull/54535)",
+        "**tokenspeed 隔离请求取消后的迟到 DMA** · 已合入。读方可立即取消请求，但目标页要等跨副本传输结束才可复用。无法确认结束时使用默认 300 秒的边界，再隔离目标页，部署方仍需核对硬件最长访问时间。[协议与验证边界](https://github.com/lightseekorg/tokenspeed/pull/4056)",
+        "**Dynamo 要求多模态缓存完整才绕过预填充** · 草稿。路由器检查所选解码 rank 是否覆盖每个图像块，证据不全就转远端预填充。补丁处理派发前驱逐，派发后丢页的恢复仍待实现。[路由用例](https://github.com/ai-dynamo/dynamo/pull/19879)",
+        "**Mooncake 将 RDMA 握手移出监听线程** · 修复待合入。原实现要等一个客户端完成握手和关闭连接才接下一个，节点同时上线时容易排队。补丁由线程池并行处理已接入连接，默认并行数为 8。[实现与突发连接测试](https://github.com/kvcache-ai/Mooncake/pull/6049)",
+        "**SGLang 在统一 KV 页内按层排列相邻 token** · 可选方案待合入。gpt-oss-120b、Triton 后端、120K 输入和 2K 输出，按层排列后从默认统一页的 63.82 提到 67.38 输出 tok/s，独立缓存池为 64.71。收益随注意力内核实现变化。[三种布局](https://github.com/sgl-project/sglang/pull/54438)",
+        "**Transformers 5.25.0 改变 Molmo2 视频预处理结果** · 已发布。9.72 秒、25 fps 的示例现在抽取 21 帧，旧版为 19 帧。图片和视频的池化索引也改按单项计算，升级已有检索或评测流水线时需重建相关缓存。[发行说明](https://github.com/huggingface/transformers/releases/tag/v5.25.0)",
+        "**PickPack 把位置映射与稀疏选块放进同一次注意力计算** · 论文。先将相对位置映射回训练窗口，再按 softmax 前的分数跳块。Qwen3.5-9B 在 400 万 token、训练窗口的 16 倍处，较发布模型自带的扩窗配方高 11.6 分。[实验](https://arxiv.org/abs/2612.01902)",
+        "**AlignKV 以连续块保留可逐字找回的证据** · 论文。Llama-3.1-8B、512-token 预算下，128 个字符串中完整找回 116 个，同预算启发式对照找回 19 个，完整 KV 找回 122 个。四种压缩方法的 LongBench 总分却很接近。[召回与对照](https://arxiv.org/abs/2612.01782)",
+        "**RIVET 复用目标 MoE 的一部分专家来起草** · 论文。用历史验证反馈选择可跳过的前馈层，再按路由统计分配专家预算，完整模型负责验收。作者报告相对原模型逐 token 解码，端到端最高加速 1.55 倍，可省去单独训练草稿模型。[方法与测量](https://arxiv.org/abs/2612.01990)",
+        "**内核、硬件与端侧（12 条）**",
+        "**AWS 将预填充和解码交给两类芯片** · Trainium3SR 限量预览。Trainium3 处理输入，新芯片用片上 SRAM 加速逐 token 生成，两者共用互连和 SDK。现阶段的可用性由预览容量和已适配模型决定。[AWS 硬件公告](https://www.aboutamazon.com/news/aws/aws-trainium3sr-ai-inference-chip)",
+        "**OpenVINO 2026.5 让投机解码可与前缀缓存、并发同时使用** · 11 月 30 日已发布。Model Server 支持 MTP、DFlash 和 DSpark 走这条路径，多轮对话可复用提示前缀。NNCF 的 3-bit 权重压缩与量化感知蒸馏处于预览，已有 CPU、GPU 推理支持。[服务器版本](https://github.com/openvinotoolkit/model_server/releases/tag/v2026.5.0) · [工具链说明](https://docs.openvino.ai/2026/about-openvino/release-notes-openvino.html)",
+        "**SealKV 在 KV 块写满后才做低比特编码** · 论文及 vLLM 实验。块内 token 共用通道偏移，注意力核直接在寄存器重建数值。64K 上下文下，作者测得四比特、二比特的峰值解码吞吐分别为 BF16 的 2.81、3.44 倍。[方法与实验](https://arxiv.org/abs/2612.02036)",
+        "**Hopper 在没有 FP4 运算硬件时也可受益于四比特 KV** · HF 论文补收。H200 上重叠加载与解码，Llama-3.1-8B 在批量至少为 8 时，vLLM 单个解码步较 FlashInfer FP8 快 1.12–1.64 倍，单请求约持平。120K 时两条在线低精度路径均较 BF16 损失约 15 分。[解码与质量实验](https://arxiv.org/abs/2611.30027)",
+        "**Dual-Band Attention 在预填充中跳过低重要性块** · 论文。Llama-3.1-8B、128K 上下文，整模型预填充在 A100 上较 FA2 快 2.07 倍，在 H20 上较 FA3 快 1.82 倍。六种长度的 RULER 平均得分较稠密注意力低 0.5 分。[实验](https://arxiv.org/abs/2612.01823)",
+        "**DeepEP 优化小批专家结果的归并** · 待合入。8 张 B200、EP8、批量 8 的普通路径上，归并尾部内核从 29.49 降至 12.25 µs，整次对照从 55.37 降至 46.48 µs。到批量 2,048，两种实现耗时已接近。[分层计时](https://github.com/deepseek-ai/DeepEP/pull/847)",
+        "**Gated DeltaNet 可跨请求共享循环状态的基底** · 论文。Qwen3.5-2B、批量 8 时，INT8 系数连同基底和缩放量占用约为稠密 FP32 状态的 1/9.17。4K 提示下两种残差近似的 RULER 得分分别低 0.09 和 0.26 分。[状态容量与质量](https://arxiv.org/abs/2612.02307)",
+        "**Strata 让消费级主机从 GGUF 运行 Hy4-Flash** · 0.2.24 已发布。适用 NVIDIA 终端路径，完整模型约需 128 GB 可用主存。RTX PRO 5000 48 GB 的散文及代码解码为 16–18 tok/s，读入 101,172-token 检索提示耗时 458 秒。[版本与设备条件](https://github.com/Niko1221/Strata/releases/tag/v0.2.24)",
+        "**Maya 提升 Radeon 上的 Inkling 2 解码速度** · 1.1.91 已发布。Radeon 8065S、192 GB 统一内存，Inkling 2 Small 默认投机解码由 16.6 提至 27.1 tok/s，关闭投机则由 15.2 提至 19.1 tok/s，便于区分内核与草稿带来的收益。[交替版本实测](https://github.com/mw00/project-maya/releases/tag/v1.1.91)",
+        "**Basalt 修复 Engram 预取覆盖正在使用的行** · 0.6.2 已发布。DeepSeek-V4.1-Flash 仍可提前搬运，但须等当前层读完才能复用暂存区。双卡 IQ1_M 多轮换话题回归中，错误从旧版 8 次中 2 次变为新版 24 次中 0 次。[故障与复测](https://github.com/jesdga95/basalt/releases/tag/v0.6.2)",
+        "**inferd 让同一台 Mac 的多个模型共享 KV 配额** · 0.5.6 已发布，显式开启。引擎可先归还空闲块，再让出只含冷前缀的块。启用 SSD 层时冷前缀可落盘，正在使用的请求保留其缓存。[配额与回收顺序](https://github.com/Incept5-AI/inferd/releases/tag/v0.5.6)",
+        "**PolyStrata 增加 Apple Silicon 原生量化 KV** · poly.9 已发布。Metal 支持 FP8、Q8_0 和 Q4_0 缓存，避免产生 FP16 临时副本。Windows 小显存配置增加冷专家锁页上限，并根据驱动报告的显存预算收缩分配。[版本说明](https://github.com/simplexai-labs/PolyStrata/releases/tag/v0.2.20-poly.9)",
+        "**强化学习与后训练（11 条）**",
+        "**LMDeploy 按权重版本共享采样缓存和专家路由** · 已合入，跨实例共享默认关闭。单 H200、Qwen3.5-35B-A3B 上，第二个实例用相同权重恢复了 512 个前缀 token 和对应路由。更新权重并切换版本后命中归零，恢复旧权重和版本后再次命中 512 个。[跨实例验证](https://github.com/InternLM/lmdeploy/pull/5120)",
+        "**AReaL 修正打包训练样本之间的注意力串扰** · 已合入。FSDP 的 SDPA 后端现在逐样本计算，eager 后端使用分块因果掩码。此前两个后端都会越过边界读取相邻样本，训练仍能继续，损失和梯度却已偏离。[修复与回归](https://github.com/areal-project/AReaL/pull/2004)",
+        "**TRL 为同策略 GRPO 省掉一次全批前向** · 已合入。vLLM 重要性采样可从训练前向取得旧策略分数。单 H100、Qwen3-0.6B、每步 64 条 256-token 输出，步时从 3.36 降至 2.95 秒。BF16 舍入仍可能改变序列掩码的取值。[计时与数值对照](https://github.com/huggingface/trl/pull/5413)",
+        "**SeqSC 为序列级重要性采样校正梯度漂移** · 论文。每个 token 依据整条回复的权重做分数中心化。在 15 种训练与采样不匹配配置中，相对逐 token 中心化，Seq-TIS、GSPO、TOPR 的平均准确率分别提高 14.6、12.7、6.6 个百分点。[方法与实验](https://arxiv.org/abs/2612.02448)",
+        "**GRACE 区分需要刷新权重和需要修正数值的两类偏差** · 论文。观察刷新前后越过重要性权重上限的概率质量，决定何时同步、何时截断。作者在采样器权重滞后的实验中，将刷新次数减少至原来的约 1/7–1/9，达到同策略训练的准确率。[方法与对照](https://arxiv.org/abs/2612.02058)",
+        "**TRL 修复序列级采样下的 KL 梯度权重** · 已合入。显式开启 KL 偏差校正、采用序列重要性比且 KL 系数大于零时，KL 项现按各 token 自身概率比加权。旧实现将同一个序列均值广播给所有位置。[变更与适用条件](https://github.com/huggingface/trl/pull/8664)",
+        "**verl 尝试让训练侧重算截断采样的概率范围** · 待合入。vLLM 用 top-p、top-k 或 min-p 采样后会在保留集合内归一化。新选项让训练器也按截断规则评分，避免权重尚未更新就因概率口径不同而拒收轨迹。[提案与算例](https://github.com/verl-project/verl/pull/8961)",
+        "**verl 修复量化权重跨桶同步时的缺片** · 待合入。融合层的投影和缩放量可能分在两个 64 MiB 的 IPC 桶中，接收端过早重排会破坏权重。补丁覆盖整模重载和只更新部分投影的情况。[问题与修复](https://github.com/verl-project/verl/pull/8960)",
+        "**TRL 调整异步训练的损失归一化** · 待合入。100 和 900 个训练 token 的两个微批，若各自平均损失为 2.0 和 0.5，旧实现等权平均得 1.25。按整个优化步的 token 数加权得 0.65，长短回复对梯度的贡献随之改变。[用例](https://github.com/huggingface/trl/pull/8729)",
+        "**AReaL 隔离重试后迟到的轨迹** · 代理侧支持已合入。调用方使用尝试编号后，旧尝试迟到的启动或导出会收到 HTTP 410，替代尝试和其他活跃会话可继续使用原有工作节点。[回归用例](https://github.com/areal-project/AReaL/pull/2045)",
+        "**tokenspeed 增加不随邻居请求改变的 DFlash 草稿前向** · 已合入，默认关闭。可选路径固定注意力归约顺序和 KV 投影，使改变批大小时的草稿计算可复现。需启用逐位一致模式并具备匹配的矩阵乘后端。[实现与硬件要求](https://github.com/lightseekorg/tokenspeed/pull/4084)",
+        "**开源模型与权重（5 条）**",
+        "**Ai2 发布 MolmoWeb 2 的 4B、9B、27B 权重** · Apache 2.0，可直接下载。模型读当前截图和最近 30 步动作，在真实网站上用 GRPO 训练，每组采样 16 条轨迹。中间检查点和数据也已公开，可以从监督微调阶段复测在线 RL 的贡献。[模型卡与各尺寸权重](https://huggingface.co/allenai/molmoweb2_27B)",
+        "**Obit 发布 Mallard 1.0 的 9B、27B 权重** · Apache 2.0，可直接下载。27B 将 Qwen3.8 的全注意力改为稀疏潜在注意力，保留循环层。262,144 token 时 KV 占用从原模型 FP16 的 17.18 GB 降至 3.32 GB，代价包括 IFEval 严格分下降 4.5 个百分点。[27B 对照与权重](https://huggingface.co/obitresearch/Obit-Mallard-1.0-27B) · [9B 权重](https://huggingface.co/obitresearch/Obit-Mallard-1.0-9B)",
+        "**OpenEmbed 公开四档多模态嵌入权重与训练配方** · 0.8B 至 9B 可直接下载，权重使用 CC BY-NC 4.0，限非商业用途。用 122 个数据集的 5,100 万组查询与目标先做对比学习，再做解耦蒸馏，图像和文档检索均有分项对照。[项目与训练配方](https://ucsc-vlaa.github.io/OpenEmbed/) · [权重与许可](https://huggingface.co/UCSC-VLAA/OpenEmbed-9B)",
+        "**inclusionAI 发布 Qwen3.8-27B 的 UBTree 草稿权重** · MIT，可直接下载。五层网络并行提议多个位置的 token，再用相邻词对分数连成树，交由目标模型验证。词嵌入和输出头由目标模型提供，作者给出了固定提交的 SGLang 配方。[权重、依赖与配方](https://huggingface.co/inclusionAI/Qwen3.8-27B-UBTree)",
+        "**腾讯发布 Yuanbao-Reranker v1.5 两档权重** · 0.4B、2B 均可直接下载。仓内许可明确权重使用 Apache 2.0，所列第三方组件沿用原许可。重排前 100 个候选时，0.4B 档相对自家前代 0.6B 减少 31% 参数，五项平均 nDCG@10 从 70.96 降到 69.50。[0.4B 评测](https://huggingface.co/tencent/Tencent-Yuanbao-Reranker-v1.5-0.4B) · [许可原文](https://huggingface.co/tencent/Tencent-Yuanbao-Reranker-v1.5-0.4B/raw/main/LICENSE) · [2B 权重](https://huggingface.co/tencent/Tencent-Yuanbao-Reranker-v1.5-2B)"
+      ]
+    },
+    {
+      "id": "coverage",
+      "title": {
+        "zh": "采集说明",
+        "en": "Coverage"
+      },
+      "blocks": [
+        "核心盘从 11 月 30 日起取增量，PR 状态核至 12 月 2 日美西上午。Reddit RSS 返回 404，另以公开检索补查社区线索并回到一手来源核实。Ergo 权重、草稿与首发引擎测量合计为一条深读。"
+      ]
+    }
+  ]
+}

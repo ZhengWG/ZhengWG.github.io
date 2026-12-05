@@ -1,0 +1,149 @@
+{
+  "date": "2026-11-29",
+  "language": "zh-Hans",
+  "sections": [
+    {
+      "id": "overview",
+      "title": {
+        "zh": "今日速览",
+        "en": "Overview"
+      },
+      "blocks": [
+        "今天的高信号集中在低批量低比特推理、混合 KV 的有效复用，以及多会话服务的正确性。FlashInfer、tokenspeed 与 Omni 有已合入进展；vLLM 缓存粒度、Dynamo 容量估计等仍以提案为主，收益应结合负载与端到端测量理解。",
+        "统计口径：2026-11-29 日报，核心增量自 11-27 起，跨天去重；PR 按更新时间筛选。抓取 522 条，去重保留 270 条（PR 257、版本 10、HN 3），剔除 252 条；arXiv/HF 论文、HF 模型、Reddit、博客去重后均 0。正文精选 PR 31 条详列＋8 个折叠、版本 3 条、社区 1 条、新兴方向 2 条、联动 3 条；跨节引用不计为新独立事件。",
+        "覆盖与拓源：31 个 tracked 仓，其中 25 个抓 PR、29 个抓 release；GitHub 搜索每组最多 100 条，非全量。Reddit RSS 404；discover 得到 Trending 7、rising 20、awesome 新增 0、新词候选 2，老牌框架和应用工具已过滤。novelty 搜索新增候选源 2 个、术语记录 6 组（含既有概念/不跟项），已即时回写注册表；本轮没有晋升或淘汰。"
+      ]
+    },
+    {
+      "id": "highlights",
+      "title": {
+        "zh": "今日要点",
+        "en": "Highlights"
+      },
+      "blocks": [
+        "**消费级 Blackwell 的 FP8 小批推理有已合入增量。** FlashInfer swap-AB 在指定 300W / Qwen3.8 测试中将单并发吞吐提高约 61%；AMD 侧 tokenspeed 同日合入多条 MXFP4/FP8 与 GDN 优化。[FlashInfer #9464](https://github.com/flashinfer-ai/flashinfer/pull/9464) · [tokenspeed #3958](https://github.com/lightseekorg/tokenspeed/pull/3958)",
+        "**多轮投机解码的成本可能藏在缓存粒度。** vLLM 子块 prefix 提案在 Kimi-K3.1-Pro 特定服务测试中将 TTFT P90 从 19.1s 降至约 4.0s；仍 Open，需结合草稿窗口、混合状态和外部 Store 评估。[#70647](https://github.com/vllm-project/vllm/pull/70647)",
+        "**把资源算准比套比例更先一步。** llm-d 已修复 burst headroom 与引擎并发上限不一致；Dynamo 另有避免 fresh token 重复打缓存折扣的提案。[llm-d #3098](https://github.com/llm-d/llm-d/pull/3098) · [Dynamo #17384](https://github.com/ai-dynamo/dynamo/pull/17384)",
+        "**多会话服务继续补齐中断、采样和缓存生命周期。** vLLM Omni 已保留 MiniCPM-o 中断后的 Thinker KV，tokenspeed 已防止迟到 encoder 写覆盖复用槽；这些正确性修复不宜按吞吐倍数排序。[Omni #11293](https://github.com/vllm-project/vllm-omni/pull/11293) · [tokenspeed #3961](https://github.com/lightseekorg/tokenspeed/pull/3961)"
+      ]
+    },
+    {
+      "id": "prs",
+      "title": {
+        "zh": "GitHub PR 动态",
+        "en": "GitHub pull requests"
+      },
+      "blocks": [
+        "详列 31 条，展开 6 个仓；其余 8 个 PR 合为 4 行。Merged 为已合入，Open 为待审；按更新窗口采集，不把旧提案的新活动视作今日首发。性能数字均为作者测量。",
+        "### tokenspeed：AMD 低比特路径与传输正确性（8 条）",
+        "[gfx950 接通 Quark MXFP4＋FP8 attention #3958](https://github.com/lightseekorg/tokenspeed/pull/3958) — 修复量化配置解析，保留 FP8 PLE 表并按形状选择投影算子，使原本无法启动的 checkpoint 可服务；算子加速不能直接换算端到端吞吐。@antiagainst 【Merged】",
+        "[monokernel 支持 FP8 KV 与权重 #3957](https://github.com/lightseekorg/tokenspeed/pull/3957) — 共享 verify 多行的索引工作并改善 gather；指定 262K / 4 行 QSA 层从 166.7 降至 134.9µs，给出层级逐位检查，尚非服务级收益。@antiagainst 【Merged】",
+        "[gfx950 稀疏 gather 与小批 top-k #3956](https://github.com/lightseekorg/tokenspeed/pull/3956) — 让相邻 lane 连续读 KV，减少无效加载；MI355X 的 16K 行 / 124K 测例 4246→2845µs，256K 随机访问仍受 HBM 限制。@antiagainst 【Merged】",
+        "[GDN chunk prefill 从七阶段缩到两阶段 #3955](https://github.com/lightseekorg/tokenspeed/pull/3955) — gfx950 将中间状态留在融合执行中；2K–16K token 的算子自测快 1.6–2 倍，输出误差约束在一个 BF16 ULP。@antiagainst 【Merged】",
+        "[卷积输出融合 Q/K 归一化 #3954](https://github.com/lightseekorg/tokenspeed/pull/3954) — Blackwell GDN 每 chunk 省 72 次启动；64K 提示的实际 chunk GPU 时间约降 0.79%，比单算子数字更能代表落地量级。@nperrin-fr 【Merged】",
+        "[encoder 写入退役后再复用接收槽 #3961](https://github.com/lightseekorg/tokenspeed/pull/3961) — 防止超时后的迟到写覆盖新请求；未收到退役确认时保持占槽，E/P 两端必须使用匹配的 lease 协议。@cnStevenYu 【Merged】",
+        "[仅量化 MTP 草稿 head 与专家 #3928](https://github.com/lightseekorg/tokenspeed/pull/3928) — 两个默认关闭的选项减少草稿访存；MI350X head 229→123µs，但大于 32 行可能更慢，且拒绝 rl-bitwise、热更新与部分 monokernel 组合。@antiagainst 【Merged】",
+        "[RDNA4 小并发 MXFP4 decode #3363](https://github.com/lightseekorg/tokenspeed/pull/3363) — 量化、LM head 和 attention 分别补低批量路径；R9700、Qwen3.8-27B、单请求 512 输入测得 TPOT 101→31.9ms，适用边界是 gfx120x 和已测模型。@jammm 【Merged】",
+        "### SGLang：扩散服务内存边界与缓存调度（6 条）",
+        "[MiniMax-H3 VAE 拼接融合 #52177](https://github.com/sgl-project/sglang/pull/52177) — ROCm 将一窗口约 225 次 blend/crop/copy 启动合为一次，并首次对照 eager 检查逐位一致；CUDA 仍走既有路径。@mickqian 【Merged】",
+        "[Apple Silicon 按 Metal 工作集规划内存 #29949](https://github.com/sgl-project/sglang/pull/29949) — Diffusion 改用推荐 working set，并同时受可用主机 RAM 限制，避免把全部统一内存当作 GPU 分配余量。@LarrySimingDeng 【Merged】",
+        "[单卡服务 LLaDA-Image Turbo FP8 #43654](https://github.com/sgl-project/sglang/pull/43654) — 接通特定 block-FP8 checkpoint，作者报告比 BF16 少约 18.6GiB；Base FP8 仍拒绝，显式 transformer offload 也不受支持。@rwang5203 【Merged】",
+        "[统一内存允许优先级抢占 #50350](https://github.com/sgl-project/sglang/pull/50350) — 拟按真实 admission 预算选择最少低优先级 victim，避免沿用不存在的 token 余量；流式会话 turn 不作为可释放请求行的 victim。@tanish-malekar 【Open】",
+        "[HiCache 按预计完成时间选读取或重算 #53235](https://github.com/sgl-project/sglang/pull/53235) — opt-in 比较 L3 队列读取与 prefill 时间；尚未把普通未缓存排队请求算进 GPU 等待，混合负载需复测。@ZeXi0308 【Open】",
+        "[Kimi Delta Attention 的批次无关执行 #47413](https://github.com/sgl-project/sglang/pull/47413) — 拟固定 deterministic 模式的 kernel 与 chunk 边界，减少混批舍入变化；GLM-5.3 完整确定性仍依赖其他提案，不能只合此项就宣称完成。@aarnetalman 【Open】",
+        "### vLLM：投机解码、前缀复用与 offload（6 条）",
+        "[TurboQuant continuation 直接写 BF16 目的缓冲 #70661](https://github.com/vllm-project/vllm/pull/70661) — 拟移除两份临时转换；4070 Ti SUPER / Qwen3-0.6B 的 32K 离线 TTFT 约降 7.9%、峰值少 57.9MiB，未测网络排队。@Gexar 【Open】",
+        "[DFlash/DSpark 窗口下的子块 prefix 命中 #70647](https://github.com/vllm-project/vllm/pull/70647) — 拟避免大 block 使多轮对话重复 prefill；GB300、Kimi-K3.1-Pro、并发 32、Mooncake Store 自测 TTFT P90 19.1→约 4.0s，收益依赖该缓存/工作负载组合。@mispa-ms 【Open】",
+        "[权重 storage 重绑后保持 UVA offload #67332](https://github.com/vllm-project/vllm/pull/67332) — 拟修复权重处理把 ROCm 专家重新留在显存；已有 CUDA 模拟回归，ROCm/XPU 硬件验证仍待进行。@njhill 【Open】",
+        "[stateless DP 端口冲突快速失败 #61102](https://github.com/vllm-project/vllm/pull/61102) — 拟去掉仅 leader 换端口的重试，避免其他 rank 在旧端口等到默认 1800s 超时；真实多进程故障复现未纳入此次验证。@Lingbou 【Open】",
+        "[DFlash2 跨 TP 汇总候选分数 #70653](https://github.com/vllm-project/vllm/pull/70653) — 拟用一次 All-Reduce 消除近似并列分数造成的不同草稿，并同步 rejection 所用 logits；两张 RTX PRO 5000 已做贪心/概率路径回归。@xie-tj 【Open】",
+        "[TurboQuant verify 使用 GPU 精确 seq_lens #69630](https://github.com/vllm-project/vllm/pull/69630) — 拟避免 draft rejection 后把 CPU 长度上界当真实因果边界；新增证据是 CPU 驱动真实 metadata 路径的回归，未报告完整 GPU 服务验证。@ErikWestring 【Open】",
+        "### Dynamo：容量估计与请求生命周期（4 条）",
+        "[Planner 避免重复扣减缓存命中 #17384](https://github.com/ai-dynamo/dynamo/pull/17384) — 拟防止把已计算的新鲜 token 均值再次乘命中折扣；真实请求窗口回放改变部分扩容建议，尚未执行自动扩缩或测用户延迟。@JasperChan929 【Open】",
+        "[two-tier 路由计入可取回及低层 KV #17452](https://github.com/ai-dynamo/dynamo/pull/17452) — 拟让 picker 也能给 host/disk/remote 命中加权；三个权重默认 0，需在实例 parameters 显式设置才改变排序。@jthomson04 【Open】",
+        "[所有 choice 停止后取消 worker #17346](https://github.com/ai-dynamo/dynamo/pull/17346) — 拟避免前端命中 stop string 后后台仍生成到 EOS/max_tokens；已过前端单测，GPU 端到端尚未运行。@alec-flowers 【Open】",
+        "[安装 classifier 后及时重查队列 #17391](https://github.com/ai-dynamo/dynamo/pull/17391) — 拟把默认可能 60s 的轮询约束到最多 100ms，减少容量已恢复却仍超时的请求；证据来自 CPU 真实 scheduler 测试。@WyattJia 【Open】",
+        "### DeepInfer：冷加载与 EPLB 正确性（4 条）",
+        "[普通权重直达最终 CUDA storage #358](https://github.com/deepseek-ai/DeepInfer/pull/358) — 拟移除加载中的临时 device 副本；4060 Ti 上指定 token embedding 少约 1.32GB 临时分配并校验内容，不适用于所有量化/拼接路径。@AEGO-WRJ 【Open】",
+        "[EPLB 重排保留驻留专家 #355](https://github.com/deepseek-ai/DeepInfer/pull/355) — 默认关闭的 rank 匹配策略拟减少重复远程读取；模型化 64-rank trace 传输次数约少 22%，当前证据是 CPU 策略/搬运验证。@AEGO-WRJ 【Open】",
+        "[KV block 容量取最弱 worker #331](https://github.com/deepseek-ai/DeepInfer/pull/331) — 拟把跨 rank 平均值改为最小值，避免较少空闲显存的 rank 被过量分配；多 GPU 验证尚缺。@stwilliam503388-creator 【Open】",
+        "[EPLB 按峰值下降选副本 #212](https://github.com/deepseek-ai/DeepInfer/pull/212) — 拟避免 FP32 绝对成本和微小 tie-break 被舍入吞掉、给冷专家加副本；已有 CPU 精确 oracle 对照，尚非吞吐收益证明。@AEGO-WRJ 【Open】",
+        "### FlashInfer：小批 GEMM 与并行算子边界（3 条）",
+        "[SM120/121 FP8 小 M 的 swap-AB tile #9464](https://github.com/flashinfer-ai/flashinfer/pull/9464) — RTX PRO 6000、300W 的指定 SGLang Qwen3.8-FP8 单并发吞吐约增 1.61 倍；功耗/时钟会改变中批量排序，约 3% 算子差异来自构建方式。@AndreasBis 【Merged】",
+        "[原位 cascade LSE 读写排序 #10130](https://github.com/flashinfer-ai/flashinfer/pull/10130) — 拟补 warp 栅栏消除内存模型下的潜在竞态；4090 对照输出逐位相同，当前硬件没有复现实际错误。@wynneyin 【Open】",
+        "[SM90 FP4 MegaMoE 八 rank tactic 与直写输出 #10124](https://github.com/flashinfer-ai/flashinfer/pull/10124) — 拟减少调度及输出拷贝开销，8×H200 已测；叠加于 #10117/#9769，协议改变会重调参，非表内容量的 byte gate 覆盖不完整。@ruoqianguo 【Open】",
+        "### 其他仓精选折叠",
+        "Omni（2 条 Merged）：[MiniCPM-o 中断保留 Thinker KV #11293](https://github.com/vllm-project/vllm-omni/pull/11293) · [MOSS 只对有效行采样文本 #4505](https://github.com/sgl-project/sglang-omni/pull/4505)。前者减少恢复时历史重算；后者 Ascend SeedTTS 实测请求吞吐约增 3.32%，CUDA 仅测 sampler。",
+        "Mooncake（1 条 Merged、1 条 Open）：[Redis 多 key 路由流水 #5852](https://github.com/kvcache-ai/Mooncake/pull/5852) · [SSD 预取有效性指标 #5943](https://github.com/kvcache-ai/Mooncake/pull/5943)。前者 256 key 回环元数据查询 5.86→约 1.3ms；后者拟区分真正 GET 消费、未用即驱逐与压力丢弃。",
+        "llm-d（1 条 Merged、1 条 Open）：[headroom 对齐引擎上限 #3098](https://github.com/llm-d/llm-d/pull/3098) · [SGLang CPU KV 精确路由 #3146](https://github.com/llm-d/llm-d/pull/3146)。前者把 43×1.1 正确取为 48 并检查显存；后者 40QPS TTFT 有改善，5/10QPS 反而较慢。",
+        "TensorRT-LLM（2 条 Open）：[子组 collective 使用局部 root #23034](https://github.com/NVIDIA/TensorRT-LLM/pull/23034) · [peer metadata 失败隔离与请求退役 #22943](https://github.com/NVIDIA/TensorRT-LLM/pull/22943)。关注非连续 rank 组的正确源，以及 P/D 失败后的等待队列回收；后者未显示显著吞吐提升。"
+      ]
+    },
+    {
+      "id": "releases",
+      "title": {
+        "zh": "版本发布",
+        "en": "Releases"
+      },
+      "blocks": [
+        "[llama.cpp b12835–b12845 的本轮 7 个构建](https://github.com/ggml-org/llama.cpp/releases/tag/b12845)（11-28～29 UTC，合为 1 条）— [b12845](https://github.com/ggml-org/llama.cpp/releases/tag/b12845)让 WebGPU 执行带 weight scale 的矩阵乘，并以 FP32 累加避免 NVFP4 中间值溢出；[b12840](https://github.com/ggml-org/llama.cpp/releases/tag/b12840)修复 Metal ADD 链融合随 batch 改变而触发重分配，[b12843](https://github.com/ggml-org/llama.cpp/releases/tag/b12843)使 KL 评测遵守 chunks。它们是连续构建，不是 7 个稳定大版本。",
+        "[Maya v1.1.85](https://github.com/mw00/project-maya/releases/tag/v1.1.85)（11-29 UTC）— 接入约 150GB 权重的 Inkling 2 Small IQ2_XXS-mix、视觉与自带 MTP，安装前检查 VRAM/RAM；Linux NVIDIA 支持最多 8 卡，Windows 单卡。上下文最高 1M 仍受实际内存约束，并修复 benchmark 对比总让同一构建先跑的偏差。",
+        "[Voxt 2.1.5 beta .150/.151](https://github.com/sgl-project/sglang-omni/releases/tag/voxt-v2.1.5-beta.20261128.151)（11-28 UTC，2 个 beta 合为 1 条）— 本地 Qwen3-ASR 在录音中每 8 秒预识别并复用 preview，M4 Air / 1.7B 的 40 段样本松键后平均延迟 0.53→0.29s；代价是录音期间 GPU 持续工作，且 beta 未按正式版强度验证。"
+      ]
+    },
+    {
+      "id": "papers",
+      "title": {
+        "zh": "论文",
+        "en": "Papers"
+      },
+      "blocks": [
+        "（今日无新增入选论文。）本轮 arXiv 与 HF Daily Papers 均返回 0 条；这是采集结果，不代表当日没有论文发布。"
+      ]
+    },
+    {
+      "id": "blogs",
+      "title": {
+        "zh": "技术博客",
+        "en": "Engineering blogs"
+      },
+      "blocks": [
+        "（今日无新增入选博客。）抓取 72 条后均被跨天去重过滤；novelty 搜索中的二手引擎报道已回到官方仓库核验，相关内容列入新兴方向。"
+      ]
+    },
+    {
+      "id": "community",
+      "title": {
+        "zh": "社区讨论",
+        "en": "Community"
+      },
+      "blocks": [
+        "[llm.asm 裸机推理报道再讨论](https://news.ycombinator.com/item?id=50684534) — 29⬆ / 9💬；这是昨日已报道项目的新 HN 帖，未发现新的独立性能验证。[官方仓库](https://github.com/alesha-pro/llm.asm)中的极小二进制不包括模型权重，不能据标题将其当作完整服务栈内存或吞吐优势。",
+        "其余 HN 两条涉及社区发言规则和浏览器 agent，未入选。Reddit RSS 404，本轮不提供该源趋势判断。"
+      ]
+    },
+    {
+      "id": "discovery",
+      "title": {
+        "zh": "新兴方向",
+        "en": "Emerging directions"
+      },
+      "blocks": [
+        "**NInfer-all：本地 MoE 引擎补多请求与内存治理** — NInfer 分支整合项目在 11-28 扩展最多 64 请求、KV 紧张时 parking，11-29 又修正非分页模型的 KV 占用指标，适合观察消费卡从单流峰值走向多会话服务。它不是新算法首发；面向 WDDM 的缓存搬移修复已合入，但只完成 Linux 检查，Windows 目标故障尚未验证。\n↳ [官方更新记录](https://github.com/iamwavecut/ninfer-all) · [KV 指标 #555](https://github.com/iamwavecut/ninfer-all/pull/555) · [搬移次序 #561](https://github.com/iamwavecut/ninfer-all/pull/561) ｜ 发现于：novelty 搜索，本轮补源。",
+        "**bnk：V100 上的分层 MoE 与双会话执行** — 11-28 v0.6.5 修复 DeepSeek 长于 2048 token 的分块索引，并让 Inkling 两会话合批；值得关注的是旧卡的长上下文正确性和并发利用率，而非硬件更换。双会话吞吐约增 22% 来自作者自测，项目使用 CUDA 12.8，不能套用 CUDA 13 环境。\n↳ [官方 v0.6.5 提交](https://github.com/christ-pher/bnk/commit/6d770c3ee078028fe5a4f71dec93093ad95934c0) · [硬件与性能条件](https://github.com/christ-pher/bnk) ｜ 发现于：novelty 搜索，本轮补源，非今日首次发布。"
+      ]
+    },
+    {
+      "id": "insights",
+      "title": {
+        "zh": "跨源洞察",
+        "en": "Cross-source insights"
+      },
+      "blocks": [
+        "**缓存收益取决于能否避免计算，也取决于排队成本。** [vLLM 子块命中](https://github.com/vllm-project/vllm/pull/70647)减少重算，[SGLang 读取/重算策略](https://github.com/sgl-project/sglang/pull/53235)比较完成时间，[llm-d CPU 路由](https://github.com/llm-d/llm-d/pull/3146)却在低 QPS 变慢；由此推断，应同时验收命中位置、转移时间和 TTFT，不能只追求高命中率。",
+        "**容量规划的输入正在被修正。** [DeepInfer 最小 rank 容量](https://github.com/deepseek-ai/DeepInfer/pull/331)、[SGLang Metal 工作集](https://github.com/sgl-project/sglang/pull/29949)和 [llm-d burst 上限](https://github.com/llm-d/llm-d/pull/3098)分别处理硬件最弱点、真实分配边界与 admission 余量；推断是，同一“可用容量”需要跨层保持口径一致，才能据此缩扩容。",
+        "**小算子收益应回到完整路径核算。** [FlashInfer 小 M GEMM](https://github.com/flashinfer-ai/flashinfer/pull/9464)已有特定 SGLang 服务吞吐证据，而 [tokenspeed 归一化融合](https://github.com/lightseekorg/tokenspeed/pull/3954)虽然省 72 次启动，chunk 时间仅降约 0.79%；两者说明瓶颈占比、批量与功耗比单个倍数更能决定工程优先级。"
+      ]
+    }
+  ]
+}
