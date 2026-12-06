@@ -1,8 +1,13 @@
 {
   "schema_version": 1,
-  "latest": "2026-12-05",
+  "latest": "2026-12-06",
   "language": "zh-Hans",
   "reports": [
+    {
+      "date": "2026-12-06",
+      "file": "2026-12-06.json",
+      "items": 46
+    },
     {
       "date": "2026-12-05",
       "file": "2026-12-05.json",
@@ -67,11 +72,6 @@
       "date": "2026-11-20",
       "file": "2026-11-20.json",
       "items": 73
-    },
-    {
-      "date": "2026-11-19",
-      "file": "2026-11-19.json",
-      "items": 68
     }
   ],
   "repos": [
@@ -212,6 +212,11 @@
     },
     {
       "repo": "Betelgeuse-AI/Betelgeuse",
+      "prs": false,
+      "releases": true
+    },
+    {
+      "repo": "Incept5-AI/inferd",
       "prs": false,
       "releases": true
     },
