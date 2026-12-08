@@ -1,8 +1,13 @@
 {
   "schema_version": 1,
-  "latest": "2026-12-07",
+  "latest": "2026-12-08",
   "language": "zh-Hans",
   "reports": [
+    {
+      "date": "2026-12-08",
+      "file": "2026-12-08.json",
+      "items": 46
+    },
     {
       "date": "2026-12-07",
       "file": "2026-12-07.json",
@@ -67,11 +72,6 @@
       "date": "2026-11-23",
       "file": "2026-11-23.json",
       "items": 67
-    },
-    {
-      "date": "2026-11-22",
-      "file": "2026-11-22.json",
-      "items": 66
     }
   ],
   "repos": [
@@ -238,6 +238,11 @@
     {
       "repo": "magnitudedev/magnitude",
       "prs": true,
+      "releases": true
+    },
+    {
+      "repo": "Wallawalla47/Infernix",
+      "prs": false,
       "releases": true
     },
     {
