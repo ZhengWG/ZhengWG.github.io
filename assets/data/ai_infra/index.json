@@ -1,8 +1,13 @@
 {
   "schema_version": 1,
-  "latest": "2026-12-08",
+  "latest": "2026-12-09",
   "language": "zh-Hans",
   "reports": [
+    {
+      "date": "2026-12-09",
+      "file": "2026-12-09.json",
+      "items": 46
+    },
     {
       "date": "2026-12-08",
       "file": "2026-12-08.json",
@@ -67,11 +72,6 @@
       "date": "2026-11-24",
       "file": "2026-11-24.json",
       "items": 76
-    },
-    {
-      "date": "2026-11-23",
-      "file": "2026-11-23.json",
-      "items": 67
     }
   ],
   "repos": [
@@ -242,6 +242,11 @@
     },
     {
       "repo": "Wallawalla47/Infernix",
+      "prs": false,
+      "releases": true
+    },
+    {
+      "repo": "jundot/omlx",
       "prs": false,
       "releases": true
     },
