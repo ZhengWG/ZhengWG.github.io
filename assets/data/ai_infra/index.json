@@ -1,8 +1,13 @@
 {
   "schema_version": 1,
-  "latest": "2026-12-09",
+  "latest": "2026-12-10",
   "language": "zh-Hans",
   "reports": [
+    {
+      "date": "2026-12-10",
+      "file": "2026-12-10.json",
+      "items": 46
+    },
     {
       "date": "2026-12-09",
       "file": "2026-12-09.json",
@@ -67,11 +72,6 @@
       "date": "2026-11-26",
       "file": "2026-11-26.json",
       "items": 77
-    },
-    {
-      "date": "2026-11-24",
-      "file": "2026-11-24.json",
-      "items": 76
     }
   ],
   "repos": [
@@ -298,6 +298,11 @@
     {
       "repo": "zellige-ai/basinkv",
       "prs": true,
+      "releases": true
+    },
+    {
+      "repo": "RunanywhereAI/trnrt",
+      "prs": false,
       "releases": true
     }
   ],

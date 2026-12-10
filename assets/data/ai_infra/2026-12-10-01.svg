@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 396" role="img" aria-labelledby="title desc">
+<title id="title">Mamba2 的一行循环状态如何从 256 字节缩到 132 字节</title>
+<desc id="desc">演算示例。一行有 128 个值，最大绝对值为 2。FP16 每个值占 2 字节。INT8 每个值占 1 字节，每行另存一个 4 字节缩放系数 2/127。原值 1 编码为 64，恢复为约 1.008。</desc>
+<rect width="820" height="396" rx="12" fill="#f5f8fa"/>
+<text fill="#173645" font-family="PingFang SC, sans-serif" x="30" y="43" font-size="24" font-weight="700">Mamba2 的一行状态，占多少缓存？</text>
+<text fill="#173645" font-family="PingFang SC, sans-serif" x="30" y="73" font-size="16">演算示例 · 128 个状态值 · 本行最大绝对值为 2 · 只算循环状态载荷与系数</text>
+<text fill="#173645" font-family="PingFang SC, sans-serif" x="30" y="125" font-size="18" font-weight="700">FP16</text>
+<rect x="130" y="97" width="540" height="41" rx="4" fill="#c7d5dd"/>
+<text font-family="PingFang SC, sans-serif" x="147" y="125" font-size="17">128 个值 × 2 字节</text><text font-family="PingFang SC, sans-serif" x="688" y="125" font-size="18" font-weight="700">256 字节</text>
+<text fill="#173645" font-family="PingFang SC, sans-serif" x="30" y="188" font-size="18" font-weight="700">INT8</text>
+<rect x="130" y="160" width="270" height="41" rx="4" fill="#a4d6c9"/>
+<rect x="400" y="160" width="9" height="41" fill="#b77027"/>
+<text font-family="PingFang SC, sans-serif" x="147" y="188" font-size="17">128 个值 × 1 字节</text><text font-family="PingFang SC, sans-serif" x="434" y="188" font-size="18" font-weight="700">132 字节</text>
+<path d="M404 203 V218 H428" stroke="#9a5e20" stroke-width="2" fill="none"/>
+<text font-family="PingFang SC, sans-serif" x="439" y="225" font-size="15" fill="#6f4519">每行另存 1 个 FP32 缩放系数（4 字节）</text>
+<rect x="28" y="249" width="764" height="119" rx="8" fill="#e5efef"/>
+<text fill="#173645" font-family="PingFang SC, sans-serif" x="47" y="279" font-size="17" font-weight="700">沿一个值走一遍</text>
+<text fill="#173645" font-family="PingFang SC, sans-serif" x="47" y="312" font-size="18">写入　1.0 × (127 / 2) = 63.5 → 取最近偶数 64</text>
+<text fill="#173645" font-family="PingFang SC, sans-serif" x="47" y="344" font-size="18">读回　64 × (2 / 127) ≈ 1.008</text>
+</svg>
