@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 452" width="640" height="452" role="img" aria-labelledby="title desc">
+  <title id="title">vLLM 休眠后，训练微批量在哪一步翻倍？</title>
+  <desc id="desc">四卡 GB300 实测。每卡残留显存降到 12.6 GiB 时，训练微批量从 1 增至 2；再把运行时和驱动状态移出显存，训练仍以微批量 2 运行。</desc>
+  <rect width="640" height="452" rx="14" fill="#f5f8fa" />
+  <text font-family="PingFang SC, sans-serif" fill="#163145" x="28" y="43" font-size="25" font-weight="700">休眠后，哪一步让训练微批量翻倍？</text>
+  <text font-family="PingFang SC, sans-serif" fill="#163145" x="28" y="75" font-size="16">实测 · 4 × GB300 · FSDP2 训练 46B 模型 · 序列长度 8,192</text>
+  <rect font-family="PingFang SC, sans-serif" fill="#24475a" x="20" y="103" width="600" height="38" rx="6" />
+  <text font-family="PingFang SC, sans-serif" fill="#ffffff" font-size="15" font-weight="700" x="33" y="128">采样引擎休眠阶段</text>
+  <text font-family="PingFang SC, sans-serif" fill="#ffffff" font-size="15" font-weight="700" x="284" y="128" text-anchor="middle">每卡残留</text>
+  <text font-family="PingFang SC, sans-serif" fill="#ffffff" font-size="15" font-weight="700" x="405" y="128" text-anchor="middle">微批量</text>
+  <text font-family="PingFang SC, sans-serif" fill="#ffffff" font-size="15" font-weight="700" x="544" y="128" text-anchor="middle">token/s/卡</text>
+  <rect font-family="PingFang SC, sans-serif" fill="#e6edf1" x="20" y="150" width="600" height="47" rx="5" />
+  <rect font-family="PingFang SC, sans-serif" fill="#c6eee2" x="20" y="205" width="600" height="52" rx="5" />
+  <rect font-family="PingFang SC, sans-serif" fill="#e6edf1" x="20" y="265" width="600" height="47" rx="5" />
+  <rect font-family="PingFang SC, sans-serif" fill="#e6edf1" x="20" y="320" width="600" height="47" rx="5" />
+  <text font-family="PingFang SC, sans-serif" fill="#163145" font-size="17" x="33" y="180">常规一级休眠</text>
+  <text font-family="PingFang SC, sans-serif" fill="#163145" font-size="17" x="284" y="180" text-anchor="middle">16.3 GiB</text>
+  <text font-family="PingFang SC, sans-serif" fill="#163145" font-size="17" x="405" y="180" text-anchor="middle">1</text>
+  <text font-family="PingFang SC, sans-serif" fill="#163145" font-size="17" x="544" y="180" text-anchor="middle">3,041</text>
+  <text font-family="PingFang SC, sans-serif" fill="#094d42" font-size="17" font-weight="700" x="33" y="238">释放部分额外占用</text>
+  <text font-family="PingFang SC, sans-serif" fill="#094d42" font-size="17" font-weight="700" x="284" y="238" text-anchor="middle">12.6 GiB</text>
+  <text font-family="PingFang SC, sans-serif" fill="#094d42" font-size="17" font-weight="700" x="405" y="238" text-anchor="middle">2</text>
+  <text font-family="PingFang SC, sans-serif" fill="#094d42" font-size="17" font-weight="700" x="544" y="238" text-anchor="middle">3,235</text>
+  <text font-family="PingFang SC, sans-serif" fill="#163145" font-size="17" x="33" y="295">释放图池等资源后</text>
+  <text font-family="PingFang SC, sans-serif" fill="#163145" font-size="17" x="284" y="295" text-anchor="middle">4.8 GiB</text>
+  <text font-family="PingFang SC, sans-serif" fill="#163145" font-size="17" x="405" y="295" text-anchor="middle">2</text>
+  <text font-family="PingFang SC, sans-serif" fill="#163145" font-size="17" x="544" y="295" text-anchor="middle">3,236</text>
+  <text font-family="PingFang SC, sans-serif" fill="#163145" font-size="17" x="33" y="350">再做驱动检查点</text>
+  <text font-family="PingFang SC, sans-serif" fill="#163145" font-size="17" x="284" y="350" text-anchor="middle">3–129 MiB</text>
+  <text font-family="PingFang SC, sans-serif" fill="#163145" font-size="17" x="405" y="350" text-anchor="middle">2</text>
+  <text font-family="PingFang SC, sans-serif" fill="#163145" font-size="17" x="544" y="350" text-anchor="middle">3,257</text>
+  <path font-family="PingFang SC, sans-serif" fill="#163145" d="M32 389 H607" stroke="#b5c7cc" />
+  <text font-family="PingFang SC, sans-serif" fill="#163145" x="28" y="417" font-size="17" font-weight="700">跨过微批量门槛，吞吐提高 6.4%。后两步合计再提高约 0.7%。</text>
+</svg>

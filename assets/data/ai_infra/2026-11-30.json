@@ -1,0 +1,64 @@
+{
+  "date": "2026-11-30",
+  "language": "zh-Hans",
+  "sections": [
+    {
+      "id": "highlights",
+      "title": {
+        "zh": "今日要点",
+        "en": "Highlights"
+      },
+      "blocks": [
+        "Tandem-vLLM 0.3.1 把下一层 MoE 专家的搬运提前到本层计算期间，并放大预填充分块。在双 RTX PRO 6000 上，DeepSeek-V4.1-Flash 的 92k token 单请求首 token 延迟由 74.1 秒降至 24.7 秒 — [0.3.1 版本提交与对照](https://github.com/ewhacc/tandem/commit/a3e62be4e741886250412cc3c25b505404228883)",
+        "PocketRL 用单张 RTX 5090 完成 Qwen2.5-Math-7B 的 500 步可验证奖励强化学习，峰值显存 22.5 GiB。它将优化器状态压到低秩空间，并让训练和采样共用一份权重 — [论文表 3 与公开配方](https://dualverse-ai.github.io/pocketrl/)",
+        "Ai2 发布 Olmicro 五档 275M–2.7B 基座模型及 1,707 个中间检查点，可用同一训练配方研究规模效应。每五层仅一层保留随序列增长的 KV 缓存，官方估算 2.7B 在 65,536 token 的上下文状态占 1.55 GiB，同尺寸全注意力架构约 7.50 GiB。五档权重均可直接下载，采用 Apache 2.0 — [官方公告](https://huggingface.co/blog/allenai/olmicro) · [模型集合](https://huggingface.co/collections/allenai/olmicro)"
+      ]
+    },
+    {
+      "id": "deep_read",
+      "title": {
+        "zh": "技术深读",
+        "en": "Technical deep dives"
+      },
+      "blocks": [
+        "**双卡跑 MoE 长提示，怎样把专家搬运藏进计算时间？** Tandem-vLLM 是基于 vLLM 0.31 的工作站推理引擎。它把显存装不下的专家权重留在主机内存。用原生 FP4 跑 DeepSeek-V4.1-Flash-1017 时，每个预填充分块都要等本层用到的专家就位。11 月 29 日提交的 0.3.1 同时改了分块上限和搬运时机。[版本提交](https://github.com/ewhacc/tandem/commit/a3e62be4e741886250412cc3c25b505404228883)\n↳ **先看分块大小。** 对全 FP4 路径，启动器读取首张 GPU 的显存。如果达到 90,000 MiB，默认分块由 4,096 增至 16,384 token，小卡沿用 4,096。以正好 92,160 个输入 token 演算，读完整条提示需要的分块从 23 个减到 6 个，因而少走 17 轮逐层预填充。作者记录双卡上仅放大分块就把约 74 秒压到约 35 秒，再放到 32k 会耗尽显存。[启动器的门槛与单项测试](https://github.com/ewhacc/tandem/blob/a3e62be4e741886250412cc3c25b505404228883/tools/tandem_serve.sh#L193-L199)\n↳ **再看一层计算结束时还有多少数据在路上。** 旧版只为基础权重池预取，全 FP4 却从另一个池读专家。新版在本层实际路由所需专家就位后，从下一层挑出已锁在主机内存、尚未驻留 GPU 的专家，按可用槽位在独立拷贝流上搬运。进入下一层时先等完成事件，再发布槽位映射，最后按实际路由补齐遗漏。图中设本层计算需 2 ms、下层搬运需 3 ms，两者同时开始，仍需再等 1 ms。真实收益取决于能覆盖多少等待。路由条目太少、池已借出或没有槽位时，预取会让路。[预取触发分支](https://github.com/ewhacc/tandem/blob/a3e62be4e741886250412cc3c25b505404228883/engine/vllm/model_executor/layers/quantization/utils/moe_w2_delta.py#L2215-L2233) · [选取专家与发布槽位](https://github.com/ewhacc/tandem/blob/a3e62be4e741886250412cc3c25b505404228883/engine/vllm/model_executor/layers/quantization/utils/moe_w2_delta.py#L2242-L2293)\n↳ **首 token 的收益怎样随提示长度变化？** 作者在 2 张 96 GB RTX PRO 6000 和 EPYC 9534 上用全 FP4、张量并行、单请求且无其他负载实测。4k 输入从 3.0 秒降到 2.4 秒，31k 从 24.9 秒降到 8.0 秒，92k 从 74.1 秒降到 24.7 秒。单卡 92k 也从 136 秒降到 41.1 秒。这轮改动集中在预填充，版本记录称全 FP4 的解码速度持平。现有表格测的是空载请求，线上有短请求插入时的排队和尾延迟仍待验证。[0.3.0 基线](https://github.com/ewhacc/tandem/blob/2dcbef7b86ac6e848a775abc602fbe4187c5452f/README.md#prefill-time-to-the-first-token) · [0.3.1 实验表](https://github.com/ewhacc/tandem/blob/a3e62be4e741886250412cc3c25b505404228883/README.md#L309-L324)\n↳ **选择精度时也要看质量。** 同一双卡环境中，VQ2 的 92k 首 token 为 11.6 秒。作者另以原生 FP4 在 4 张 H200 上的输出作参考，对齐 8,505 个 token 位置，全 FP4 的 KL 散度为 0.0075–0.0093，VQ2 为 0.150。部署复测可固定权重精度、输入和专家池大小，交叉比较 4k／16k 分块与预取开／关，分别记录首 token、层间等待和混合长短请求的 P95。这样能区分分块收益与实际被计算掩盖的拷贝时间。[质量对照](https://github.com/ewhacc/tandem/blob/a3e62be4e741886250412cc3c25b505404228883/README.md#L296-L306)",
+        "**PocketRL 如何把一轮 7B 强化学习装进消费卡？** 论文的标准训练基线为同一组参数保留了推理用的 16 位权重、训练用的 16 位权重、更新用的 32 位主权重，以及 Adam 为每个参数保存的两份统计量。PocketRL 在 11 月 27 日提交论文、进入今日 HF 论文榜，现已公开实现。论文表 1 把 7B 的常驻预算从 113 GiB 算到约 18 GiB。完整训练还要为激活和采样留空间，作者实测峰值是 22.5 GiB。[论文表 1](https://arxiv.org/html/2611.37942v1#S2.T1) · [项目实验表](https://dualverse-ai.github.io/pocketrl/)\n↳ **压缩放在反向传播之前。** 在线性层中，每个 token 对权重梯度的贡献都含有该层的输入激活。ActGRA 从本批激活拟合一组正交方向，先把每个输入映到这些方向上，再与输出梯度相乘。这样直接得到窄矩阵，避免为这层构造完整梯度。一阶动量跟它同宽，二阶矩每行只存一个值。7B 配方的秩为 128，每 8 步重新拟合。换基时把旧动量转到新坐标，以便接着训练。[投影与梯度累加](https://github.com/dualverse-ai/pocketrl/blob/82ffdcc5b8bc4f02975c4c824c2bd1ea92448a09/pocketrl/actgra.py#L260-L277) · [换基与更新](https://github.com/dualverse-ai/pocketrl/blob/82ffdcc5b8bc4f02975c4c824c2bd1ea92448a09/pocketrl/actgra.py#L111-L146)\n↳ **图中的一个数从哪里来？** 设某行完整梯度为 (3, 4, 0, 0)。只沿第一维存一个数 3，回投后的平方范数为 9，原来是 25。若当批激活拟合出的方向恰为 (0.6, 0.8, 0, 0)，只需存 5 就能重建整行。这个演算说明了选方向的价值。论文用不同批次分别拟合和验证，在 1.5B 模型的 42 个权重矩阵上测得，秩 128 时平均保留 45.5% 的梯度平方范数，随机基为 7.3%。激活分布改变后，投影丢掉的分量仍然会影响更新。[论文附录 E](https://arxiv.org/html/2611.37942v1#A5)\n↳ **让采样直接看到刚更新的权重。** 小更新直接写入 BF16 会被舍入。实现把舍入余量量化为每个受训权重 4 bit，两项装入一个字节。下一步先恢复余量，再加上新更新。论文的 7B 运行在同一进程中让训练器引用 vLLM 的权重存储，采样可以直接读取更新。公开实现还会检查底层存储地址，若绑定时意外复制了张量就报错。代码库提供原生生成后端，复测时需记录实际使用的后端。[余量读写](https://github.com/dualverse-ai/pocketrl/blob/82ffdcc5b8bc4f02975c4c824c2bd1ea92448a09/pocketrl/actgra.py#L38-L86) · [共享存储检查](https://github.com/dualverse-ai/pocketrl/blob/82ffdcc5b8bc4f02975c4c824c2bd1ea92448a09/pocketrl/vllm_rollout.py#L58-L71) · [运行时说明](https://github.com/dualverse-ai/pocketrl/blob/82ffdcc5b8bc4f02975c4c824c2bd1ea92448a09/docs/recipes.md#paper-and-package)\n↳ **同卡对照与复测。** 每步 16 个提示、每提示 8 个回答，上下文上限 4,096 token、回答最长 3,000 token。单张 RTX 5090 完成 500 步，ActGRA 耗时 7.3 小时、峰值 22.5 GiB，同代码库的随机投影 LoGRA 为 12.3 小时、31.3 GiB。温度 1、每题采样 8 次，六项数学测评平均正确率分别为 43.0% 与 41.8%。稠密 Adam 需要两张 H100，耗时 7.8 小时。换成长轨迹或其他任务后，采样阶段可能先耗尽显存。复测时分别记录生成与更新的峰值，固定生成长度、比较相同采样预算下的任务分数。[7B 配方](https://github.com/dualverse-ai/pocketrl/blob/82ffdcc5b8bc4f02975c4c824c2bd1ea92448a09/pocketrl/recipes/paper-7b.yaml#L7-L22) · [对照实验](https://dualverse-ai.github.io/pocketrl/)"
+      ],
+      "diagrams": {
+        "0": {
+          "alt": "演算中本层计算用时 2 ms，下层搬运用时 3 ms，启用预取后只剩 1 ms 等待",
+          "file": "2026-11-30-01.svg"
+        },
+        "1": {
+          "alt": "同一行梯度压成一个数，投影方向不同，能保留的平方范数从 36% 变到 100%",
+          "file": "2026-11-30-02.svg"
+        }
+      }
+    },
+    {
+      "id": "updates",
+      "title": {
+        "zh": "其他动态",
+        "en": "Other updates"
+      },
+      "blocks": [
+        "[tokenspeed 合入 FP8 稀疏索引融合](https://github.com/lightseekorg/tokenspeed/pull/4013) — 给预填充候选打分后直接做 top-k，省去写回再读整张分数矩阵。GB200、每请求 200k 历史 token、冷 L2 下，每 rank 8,192 个查询 token 的索引耗时从 14.36 降至 8.23 ms，20,480 个时从 85.35 降至 23.11 ms。完整请求延迟尚待测量。",
+        "[Miles 合入 Trainium3 的 GRPO 路径](https://github.com/radixark/miles/pull/5000) — 作者在一台 trn3.48xlarge 上以 TorchTitan 训练、SGLang-Neuron 采样，Qwen3-30B-A3B 用 32 个 NeuronCore 和 CPU 优化器卸载，100 步跑完 13.5 小时，主机 RSS 峰值 981 GB。复用该配方还需预留主机内存并使用带权重热更新补丁的采样镜像。",
+        "[DMTP 四卡服务实验](https://arxiv.org/html/2611.37561v1#S6.SS4) — 原生 MTP 提出第一个 token，DFlash 并行补完草稿块。论文在 Qwen3.6-35B-A3B、SGLang TP4、最多 32 个活跃请求下，将长上下文 Agent 负载的端到端吞吐从 1,017 提至 1,258 tok/s。并发上限降到 4 或更少时，预填充和调度会抵消部分收益。",
+        "[IBM 发布 Granite Docling V2 500M 和 2B](https://huggingface.co/blog/ibm-granite/granite-docling-v2-compact-vision-language-models) — 两档 Apache 2.0 权重均可直接下载。500M 按页面密度选择处理方式，在一张 80 GB H100 上开启三 token MTP，作者测得端到端吞吐从 14.2 升至 18.5 页/秒，2B 从 6.8 升至 10.1 页/秒，均取 8、64、256 页在途的最好结果。[模型卡与吞吐表](https://huggingface.co/ibm-granite/granite-docling-v2-500m#throughput)",
+        "[Reflection 发布 Iris Content Guard](https://reflection.ai/blog/iris-content-guard) — 这款分类器可在单张 80 GB H100 上对整段对话做一次前向计算，分别给用户请求、助手回复打出 14 类风险分数，适合为日志复核排序。28.7B 总参数、每 token 激活 3.2B，Apache 2.0 权重可直接下载。[模型卡和权重](https://huggingface.co/reflection/Iris-Content-Guard)",
+        "[llama.cpp 在 b12857 加入 Vulkan 投机验证优化](https://github.com/ggml-org/llama.cpp/releases/tag/b12857) — 显式启用后，多个验证 token 与查询头共享一次 KV 读取。Radeon PRO W7800、Qwen3.8-27B Q8_0、32k 提示下，每个投机步从 74.55 降至 70.29 ms。同一深度测得的 top-1 一致率为 90.9%，质量影响仍需单独验收。[原始测量](https://github.com/ggml-org/llama.cpp/pull/30190)"
+      ]
+    },
+    {
+      "id": "coverage",
+      "title": {
+        "zh": "采集说明",
+        "en": "Coverage"
+      },
+      "blocks": [
+        "Reddit 日榜 RSS 本轮返回 404。Olmicro、Granite Docling V2 和 Iris Content Guard 的模型仓均早于采集窗口创建，本期按 11 月 30 日官方公告及已公开的权重文件补录。"
+      ]
+    }
+  ]
+}

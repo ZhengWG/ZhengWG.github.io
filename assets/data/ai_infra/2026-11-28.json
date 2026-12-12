@@ -1,0 +1,146 @@
+{
+  "date": "2026-11-28",
+  "language": "zh-Hans",
+  "sections": [
+    {
+      "id": "overview",
+      "title": {
+        "zh": "今日速览",
+        "en": "Overview"
+      },
+      "blocks": [
+        "今天的高信号集中在三条线：回收真正可用的 KV 容量、修正延迟与成本测量、把本地引擎扩展为可恢复的多会话服务。已合入的 tokenspeed 显存回收和 llm-d 定价修复更接近可用增量；SGLang 混合缓存与 Dynamo 路由提案仍需等待审阅和完整服务验证。另有模型制品供应链的一手调查浮出，需区分下载量、感染人数和触发条件。",
+        "统计口径：2026-11-28 日报，核心增量自 11-26 起、跨天去重，PR 按更新而非创建时间筛选。去重保留 321 条（PR 294、版本 22、HN 4、博客 1；arXiv/HF 论文、HF 模型、Reddit 均 0），剔除 165 条；正文精选 PR 25 条详列＋11 个折叠、版本 3 条、论文 0、模型 0、博客 1、社区 2、新兴方向 2、联动 3，后几类存在跨节引用，不作独立事件相加。",
+        "覆盖与拓源：25 个 PR 仓、29 个 release 仓；GitHub 搜索每组最多 100 条，并非全量清单。Reddit RSS 返回 404；博客旧文已按实际日期过滤。discover 得到 Trending 7、rising 20、awesome 新增 0、新词候选 1，已结合 novelty 搜索核查；新增候选源 2 个、术语记录 8 组（含既有概念/别名和不跟项），没有足够连续出料证据支持本轮晋升或淘汰。"
+      ]
+    },
+    {
+      "id": "highlights",
+      "title": {
+        "zh": "今日要点",
+        "en": "Highlights"
+      },
+      "blocks": [
+        "**显存容量也有启动路径的优化空间。** tokenspeed TP1 已回收 Host 权重误搬运及通信缓冲占用；MI350X 的单模型配置中 KV 容量约增 49%，不能直接外推卡数收益。[PR #3910](https://github.com/lightseekorg/tokenspeed/pull/3910)",
+        "**监控图和成本表可能先于引擎失真。** Dynamo 的亚秒延迟桶修正仍 Open，llm-d 的 GPU 自定义计价修复已合入，评估服务优化前值得先查这两类口径。[Dynamo](https://github.com/ai-dynamo/dynamo/pull/16837) · [llm-d](https://github.com/llm-d/llm-d/pull/3088)",
+        "**消费卡与 CPU 引擎开始补多会话工程能力。** Basalt 发布共享 KV 池与 64 并发，Maya 增加可恢复会话；新发现 openset 以三元权重覆盖 8GB CPU，具体性能仍受模型和指令集限制。[Basalt](https://github.com/jesdga95/basalt/releases/tag/v0.6.0) · [openset](https://github.com/opensetlabs/openset-llm/releases/tag/v0.3.0)",
+        "**GGUF 风险不止权重内容。** 新调查发现隐藏载荷与模板诱导的组合，2428 是下载数；静态扫描项目值得跟进，避免误读成 GGUF 加载即可任意执行。[原研究](https://malspark.com/blog/malicious-gguf-models-hugging-face/)"
+      ]
+    },
+    {
+      "id": "prs",
+      "title": {
+        "zh": "GitHub PR 动态",
+        "en": "GitHub pull requests"
+      },
+      "blocks": [
+        "详列 25 条，覆盖 6 个仓；其余 11 个 PR 折叠成 5 行。按更新窗口选取，Open 表示待审提案，不代表功能已发布。",
+        "### tokenspeed：显存回收、AMD 执行与调度取舍（6 条）",
+        "[gfx950 A4W4 MoE 减少权重重读 #3915](https://github.com/lightseekorg/tokenspeed/pull/3915) — MI350X 的指定 Qwen3.8 形状中，作者测得 decode 算子快 8–25%；融合后每层 3 个 kernel，属于算子测量，不能直接换算服务吞吐。@antiagainst 【Merged】",
+        "[TP1 启动显存回收 #3910](https://github.com/lightseekorg/tokenspeed/pull/3910) — 避免 Host n-gram 表往返 GPU，并缩小单 rank RCCL 缓冲；MI350X 测试 KV 容量 90.95→135.28 GB，后续多 rank 权重同步需另配缓冲大小。@antiagainst 【Merged】",
+        "[FP8 MoE 直接消费 BF16 router logits #3776](https://github.com/lightseekorg/tokenspeed/pull/3776) — 省去每层 FP32 转换；GB200 指定负载从每步 1041 降至 1001 个 kernel，端到端吞吐收益约 0–3%，已检查逐位输出。@nperrin-fr 【Merged】",
+        "[KVP decode 索引元数据融合 #3753](https://github.com/lightseekorg/tokenspeed/pull/3753) — 首个 indexer 从 24 降为 10 个 kernel；两节点 GB300 的 batch=1 TPOT 没有可见提升，提示微秒级优化要以服务测量验收。@nperrin-fr 【Merged】",
+        "[gfx950 BF16 GEMV/GEMM 分形状调优 #3903](https://github.com/lightseekorg/tokenspeed/pull/3903) — 按 row bucket 选择短 tile 与单次流水 GEMM，优化 Qwen3.8 TP1 的投影、router 和 LM head；收益限已测形状。@antiagainst 【Merged】",
+        "[短 prefill 优先的等待轮次老化 #3909](https://github.com/lightseekorg/tokenspeed/pull/3909) — 拟提供 opt-in wait-rounds：作者高负载输出吞吐增约 15–16%，但 TTFT P99 从 83–92 秒升至 174–184 秒，公平性与尾延迟仍需权衡。@grimoire 【Open】",
+        "### Mooncake：结构化数据正确性与缓存下沉（4 条）",
+        "[修复 DataProto indexed gather 字节复制 #5837](https://github.com/kvcache-ai/Mooncake/pull/5837) — 避免 NumPy 将原始字节强制转成整数导致静默损坏，并缓存最近一个 chunk，减少相邻片段重复 GET。@ApacheWang 【Merged】",
+        "[多 rank DataProto 分片写回 #5796](https://github.com/kvcache-ai/Mooncake/pull/5796) — catalog 新增 register/read，可登记异步进程写出的行分片并按 key 顺序重组，为 rollout 等批数据交换补齐受支持路径。@zxpdemonio 【Merged】",
+        "[昇腾 NPU Direct Storage 传输 #5931](https://github.com/kvcache-ai/Mooncake/pull/5931) — 拟通过第三方 ascend_nds ABI 在 HBM 与存储之间直接 DMA；已给本地回环验证，仍依赖外部库、构建选项与设备支持。@memfabric-king 【Open】",
+        "[异步 offload-on-evict #5822](https://github.com/kvcache-ai/Mooncake/pull/5822) — 拟限制在途 SSD 复制并在落盘后及时释放 DRAM，避免租约和回收循环拖慢 PUT；叠加于 #5821，默认关闭。@zhewenl 【Open】",
+        "### Dynamo：测量可信度、缩容判断与 EP 路由（5 条）",
+        "[prefill 合并成本未知时拒绝缩容 #15764](https://github.com/ai-dynamo/dynamo/pull/15764) — 拟避免把无法估计的 consolidation 当作无负载，保护 attention-DP 场景 TTFT；没有任何 prefill 估计时仍由 decode 判断。@aylonsk 【Open】",
+        "[EPP 拆分请求延迟指标 #16994](https://github.com/ai-dynamo/dynamo/pull/16994) — 拟公开路由、模板、tokenize 和准入排队时间，让前端开销能从 GPU 执行时间中定位出来；当前给出 mocker 端到端验证。@flpanbin 【Open】",
+        "[修正直方图分桶与配置一致性 #16837](https://github.com/ai-dynamo/dynamo/pull/16837) — 拟细分亚秒请求并扩展长输入/输出桶，避免约 150ms 请求被估为 1s P50；升级期间需留意旧新桶混合的统计窗口。@jh-nv 【Open】",
+        "[TRT-LLM sidecar cache namespace #16817](https://github.com/ai-dynamo/dynamo/pull/16817) — 拟把 namespace 映射到 kv.cache_salt，并在 P/D 交接中保留；缓存隔离测试通过，但父 PR 的 prompt-logprob 问题仍阻塞该草稿。@tanmayv25 【Open】",
+        "[SGLang EP 组内 DP 均衡 #16522](https://github.com/ai-dynamo/dynamo/pull/16522) — 拟按每请求上下文量估计 DP 等待成本，在收益覆盖 KV 重传时软迁移会话；需 soft affinity，当前主要是离线 replay 证据。@Aphoh 【Open】",
+        "### llm-d：部署可用性与成本核算（3 条）",
+        "[修复 AWS SGLang P/D 启动配置 #3119](https://github.com/llm-d/llm-d/pull/3119) — AWS overlay 的旧镜像组合会因 NIXL 与 KV staging buffer 初始化失败；修正部署配方，使已知引擎兼容性问题不再阻断启动。@weizhoublue 【Merged】",
+        "[共用节点级 Hugging Face 权重缓存配方 #2869](https://github.com/llm-d/llm-d/pull/2869) — 统一已有 GKE P/D 与多模态配置，减少每 Pod 重复下载；hostPath 使用节点磁盘，需关注容量及 DiskPressure，作者未亲自跑集群。@saylee21 【Merged】",
+        "[让 OpenCost 使用确认后的节点价格 #3088](https://github.com/llm-d/llm-d/pull/3088) — 修正 ConfigMap 结构和 cloud provider 选择，防止 GPU 被计为零成本；GKE 实测验证，EKS/AKS 也改为用户确认的自定义价格。@sugix 【Merged】",
+        "### SGLang：混合状态恢复与执行正确性（5 条）",
+        "[外部缓存只保留路径最新 Mamba 状态 #53129](https://github.com/sgl-project/sglang/pull/53129) — 拟在新状态落盘成功后删除被取代的旧状态，并保留分叉点，减少无用 recurrent state 挤出可恢复 KV 的问题。@alphabetc1 【Open】",
+        "[state-free PD decode 接入 HiCache #52374](https://github.com/sgl-project/sglang/pull/52374) — 拟让仅 FULL KV 的混合池使用无 Mamba host tier 的策略，修复加载权重后的启动断言；直接 external linker 路径仍明确拒绝。@alphabetc1 【Open】",
+        "[HiCache 按需提交逐层回拷 #52221](https://github.com/sgl-project/sglang/pull/52221) — 拟避免一次性 H2D 队列阻塞 breakable prefill graph；4×B300 特定前缀复用负载增约 14.9%，部分 graph 路径仍按原方式整批提交。@alphabetc1 【Open】",
+        "[投机解码遵守确定性 softmax #47773](https://github.com/sgl-project/sglang/pull/47773) — 拟消除 draft/verify 随 batch 变化的舍入漂移；DSpark 与 EAGLE 采用不同路径，合并改动后的 B200 验证及完整精度评估仍待完成。@bvolpato 【Open】",
+        "[补齐 SM12x FA4 共享内存释放栅栏 #52794](https://github.com/sgl-project/sglang/pull/52794) — 拟防止 TMA 在消费者读完 K/V 前覆盖 stage，覆盖 HD256 与指定 paged decode 路径；关注并发压力下偶发输出漂移。@triple-mu 【Open】",
+        "### vLLM：故障恢复与冷加载峰值（2 条）",
+        "[容错恢复时清除 PP idle-step gate #70207](https://github.com/vllm-project/vllm/pull/70207) — 拟修复 PP>1、DP=1 的 recompute 请求在引擎恢复 HEALTHY 后仍不调度的问题；当前证据为真实调度器的 CPU 回归复现。@Ankit1478 【Open】",
+        "[Humming 首次转换复用 packed 权重 #68304](https://github.com/vllm-project/vllm/pull/68304) — RTX 3080 / Qwen3-0.6B INT4 冷加载测得峰值少约 215 MiB，避免 scale view 间接保留旧存储；尚未覆盖权重 reload。@pk954061458 【Open】",
+        "### 其余仓精选折叠",
+        "3FS（3 条 Merged）：[缩短 truncate 保护 pinned reader #461](https://github.com/deepseek-ai/3FS/pull/461) · [CoW 前校验旧 chunk #463](https://github.com/deepseek-ai/3FS/pull/463) · [同步写长度与对齐尾部清零 #468](https://github.com/deepseek-ai/3FS/pull/468)。聚焦存储快照与完整性。",
+        "SGLang Omni（1 条 Merged、1 条 Open）：[H200 / 4090 D 已测音频副本数 #4555](https://github.com/sgl-project/sglang-omni/pull/4555) · [单节点 Qwen3-Omni text-pd #4792](https://github.com/sgl-project/sglang-omni/pull/4792)。前者按 GPU/模型匹配默认配置，后者依赖通用 PD 基础栈。",
+        "vLLM Omni（3 条 Open）：[权重副本组协调 #11331](https://github.com/vllm-project/vllm-omni/pull/11331) · [统一 offload 执行事实 #11332](https://github.com/vllm-project/vllm-omni/pull/11332) · [双工窗口重锚保留完整初始前缀 #11333](https://github.com/vllm-project/vllm-omni/pull/11333)。前两项为叠加 RFC 栈，尚非完整权重管理能力。",
+        "FlashMLA（2 条 Open）：[RTX 3090 MLA 与 FP8/INT8 KV #233](https://github.com/deepseek-ai/FlashMLA/pull/233) · [大 LSE 下 no-sink 归一化 #240](https://github.com/deepseek-ai/FlashMLA/pull/240)。前者为移植加单层微基准；后者为既有提案本轮更新，不作今日新算法。",
+        "FlashInfer（1 条 Open）：[SM90 FP4 MegaMoE stage 释放栅栏 #9769](https://github.com/flashinfer-ai/flashinfer/pull/9769)。处理共享内存 proxy 顺序；原主线 kernel 压测并未复现错误，应区别于已确认线上故障。"
+      ]
+    },
+    {
+      "id": "releases",
+      "title": {
+        "zh": "版本发布",
+        "en": "Releases"
+      },
+      "blocks": [
+        "[Basalt v0.6.0](https://github.com/jesdga95/basalt/releases/tag/v0.6.0)（11-28）— 新增 Gemma 4 / ERNIE-5.5-Flash、Arm64/GB10；Inkling 2 Mini 改为共享 KV 池、最多 64 并发，作者报同负载较 0.5.7 增 4.3×。构建需显式设置 BASALT_MODELS；Gemma 4 当前只支持单卡，Windows 该模型尚无本地构建验证。",
+        "[Maya v1.1.84](https://github.com/mw00/project-maya/releases/tag/v1.1.84)（11-28 UTC）— NVIDIA GEMV 优化、Hy4 会话保存及 GLM-5.3 KV streaming；后两项均默认关闭。V100 上 Hy4 decode 约增 9% 为作者自测；RTX 20 的 Inkling 优化可能改变措辞，需按质量要求启用。",
+        "[llama.cpp b12808–b12833 构建增量](https://github.com/ggml-org/llama.cpp/releases/tag/b12833)（11-27～28，20 个构建合并为 1 条）— 重点为 [recurrent state 原位读取 b12816](https://github.com/ggml-org/llama.cpp/releases/tag/b12816)、[FP8/NVFP4 缩放 b12818](https://github.com/ggml-org/llama.cpp/releases/tag/b12818)，以及 [Metal 融合依赖修复 b12812](https://github.com/ggml-org/llama.cpp/releases/tag/b12812)。前者减少状态复制并保留投机回滚所需 snapshot，后者避免 router 与 top-k 并发导致非确定性专家选择；这些是连续构建，非 20 个稳定大版本。"
+      ]
+    },
+    {
+      "id": "papers",
+      "title": {
+        "zh": "论文",
+        "en": "Papers"
+      },
+      "blocks": [
+        "（今日无新增入选论文。）本轮 arXiv 与 HF Daily Papers 均返回 0 条；这是采集结果，不代表当日没有论文发布。"
+      ]
+    },
+    {
+      "id": "blogs",
+      "title": {
+        "zh": "技术博客",
+        "en": "Engineering blogs"
+      },
+      "blocks": [
+        "[Malspark：GGUF 制品与 chat template 的组合攻击](https://malspark.com/blog/malicious-gguf-models-hugging-face/)（11-27，HN 补源）— 原始调查把模板指令、尾随载荷与分阶段激活连起来，并提供 GGUF Radar 静态扫描和重建；对自托管部署的意义是模型制品的风险边界也包括模板与文件结构，当前为研究者报告，未独立复现。",
+        "核心博客源唯一增量 [Anyscale KubeRay 实践](https://anyscale.com/blog/kuberay-best-practices)实际发表于 10-26，已过滤。此节与社区第一条为同一事件的研究和讨论，不重复累计独立事件。"
+      ]
+    },
+    {
+      "id": "community",
+      "title": {
+        "zh": "社区讨论",
+        "en": "Community"
+      },
+      "blocks": [
+        "[GGUF 恶意模型与模板投毒讨论](https://news.ycombinator.com/item?id=50676752) — 130⬆ / 40💬；[11-27 一手研究](https://malspark.com/blog/malicious-gguf-models-hugging-face/)报告 5 个恶意仓、2428 次下载，后者不能等同受害人数。机制为隐藏载荷加模板诱导用户或 agent 执行命令，并非 GGUF 一加载就会执行尾部程序。",
+        "[llm.asm 的 CPU 与裸机推理实验](https://news.ycombinator.com/item?id=50674381) — 6⬆ / 1💬；[同主题裸机帖子](https://news.ycombinator.com/item?id=50675022)为 14⬆ / 4💬，合并为 1 条。官方提供 Qwen3-0.6B、AVX2/FMA 的自定义格式实验；约 15KB 是可执行文件，权重另约 614MiB，短提示与少量生成 token 的自测不能视作完整 serving 优势。",
+        "Reddit RSS 本轮 404；WikiVectors 属应用层增强，未选入。"
+      ]
+    },
+    {
+      "id": "discovery",
+      "title": {
+        "zh": "新兴方向",
+        "en": "Emerging directions"
+      },
+      "blocks": [
+        "**openset-llm：三元 CPU 引擎从专用快路径扩展到普通 x86** — 11-25 首发，11-27 v0.3.x 补 AVX2 kernel、修复无 AVX-512 的启动并增加预编译交付；建立在 PrismML 的 Bonsai-2-27B 和 llama.cpp 分支上，联合 MTP、attention 与磁盘前缀恢复，适合跟踪 8GB CPU 部署边界。17–20 tok/s 来自 AVX-512 云 VM 的短上下文自测；AVX2 数字来自禁用 AVX-512 的服务器模拟，长上下文内存受限时会关闭 speculation。\n↳ [官方 v0.3.0](https://github.com/opensetlabs/openset-llm/releases/tag/v0.3.0) · [官方 v0.3.4](https://github.com/opensetlabs/openset-llm/releases/tag/v0.3.4) ｜ 发现于：novelty 搜索 + rising；本轮新增源，非今日首次发布。",
+        "**GGUF Radar：将推理制品检查推进到模板与文件结构** — 11-27 研究配套工具无需执行模型或模板即可检查并重建 GGUF，新增证据是现实样本把隐藏程序与延后激活的模板指令组合；值得观察其误报和 CI 接入，结构清理并不证明模型输出安全。\n↳ [官方仓库](https://github.com/Root0ne/gguf-radar) ｜ 发现于：HN 核心盘后的 novelty 延伸核查。"
+      ]
+    },
+    {
+      "id": "insights",
+      "title": {
+        "zh": "跨源洞察",
+        "en": "Cross-source insights"
+      },
+      "blocks": [
+        "**缓存价值要看恢复能力与实际空闲显存。** [tokenspeed #3910](https://github.com/lightseekorg/tokenspeed/pull/3910)已回收启动占用，[SGLang #53129](https://github.com/sgl-project/sglang/pull/53129)拟淘汰无用旧状态，[llama.cpp b12816](https://github.com/ggml-org/llama.cpp/releases/tag/b12816)减少运行时状态复制；工程判断是将 KV 容量、可恢复前缀和搬运等待一起测量，单看 cache hit rate 不足以解释收益。",
+        "**调度目标依赖可信的测量。** [Dynamo #16837](https://github.com/ai-dynamo/dynamo/pull/16837)拟修正延迟桶，[llm-d #3088](https://github.com/llm-d/llm-d/pull/3088)已修正 GPU 定价；[tokenspeed #3909](https://github.com/lightseekorg/tokenspeed/pull/3909)则展示吞吐改善伴随 P99 恶化。推断：容量和省卡判断应先核对指标口径，再按尾延迟约束评价调度策略。",
+        "**本地引擎正从单请求快跑走向可恢复的多会话。** [Basalt 0.6.0](https://github.com/jesdga95/basalt/releases/tag/v0.6.0)共享 KV 池与 64 slots、[Maya 1.1.84](https://github.com/mw00/project-maya/releases/tag/v1.1.84)的 opt-in 会话保留、[openset 0.2.0](https://github.com/opensetlabs/openset-llm/releases/tag/v0.2.0)的共享磁盘前缀分别覆盖不同硬件；后续比较应固定模型/量化/上下文，测并发尾延迟、恢复成本与输出质量，而非拼接各自峰值。"
+      ]
+    }
+  ]
+}

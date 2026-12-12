@@ -1,0 +1,355 @@
+{
+  "schema_version": 1,
+  "latest": "2026-12-10",
+  "language": "zh-Hans",
+  "reports": [
+    {
+      "date": "2026-12-10",
+      "file": "2026-12-10.json",
+      "items": 46
+    },
+    {
+      "date": "2026-12-09",
+      "file": "2026-12-09.json",
+      "items": 46
+    },
+    {
+      "date": "2026-12-08",
+      "file": "2026-12-08.json",
+      "items": 46
+    },
+    {
+      "date": "2026-12-07",
+      "file": "2026-12-07.json",
+      "items": 47
+    },
+    {
+      "date": "2026-12-06",
+      "file": "2026-12-06.json",
+      "items": 46
+    },
+    {
+      "date": "2026-12-05",
+      "file": "2026-12-05.json",
+      "items": 47
+    },
+    {
+      "date": "2026-12-03",
+      "file": "2026-12-03.json",
+      "items": 46
+    },
+    {
+      "date": "2026-12-02",
+      "file": "2026-12-02.json",
+      "items": 48
+    },
+    {
+      "date": "2026-12-01",
+      "file": "2026-12-01.json",
+      "items": 47
+    },
+    {
+      "date": "2026-11-30",
+      "file": "2026-11-30.json",
+      "items": 12
+    },
+    {
+      "date": "2026-11-29",
+      "file": "2026-11-29.json",
+      "items": 62
+    },
+    {
+      "date": "2026-11-28",
+      "file": "2026-11-28.json",
+      "items": 59
+    },
+    {
+      "date": "2026-11-27",
+      "file": "2026-11-27.json",
+      "items": 58
+    },
+    {
+      "date": "2026-11-26",
+      "file": "2026-11-26.json",
+      "items": 77
+    }
+  ],
+  "repos": [
+    {
+      "repo": "sgl-project/sglang",
+      "prs": true,
+      "releases": true
+    },
+    {
+      "repo": "vllm-project/vllm",
+      "prs": true,
+      "releases": true
+    },
+    {
+      "repo": "vllm-project/vllm-omni",
+      "prs": true,
+      "releases": true
+    },
+    {
+      "repo": "sgl-project/sglang-omni",
+      "prs": true,
+      "releases": true
+    },
+    {
+      "repo": "NVIDIA/TensorRT-LLM",
+      "prs": true,
+      "releases": true
+    },
+    {
+      "repo": "flashinfer-ai/flashinfer",
+      "prs": true,
+      "releases": true
+    },
+    {
+      "repo": "ai-dynamo/dynamo",
+      "prs": true,
+      "releases": true
+    },
+    {
+      "repo": "kvcache-ai/Mooncake",
+      "prs": true,
+      "releases": true
+    },
+    {
+      "repo": "InternLM/lmdeploy",
+      "prs": true,
+      "releases": true
+    },
+    {
+      "repo": "tile-ai/tilelang",
+      "prs": true,
+      "releases": true
+    },
+    {
+      "repo": "tile-ai/TileRT",
+      "prs": true,
+      "releases": true
+    },
+    {
+      "repo": "lightseekorg/tokenspeed",
+      "prs": true,
+      "releases": false
+    },
+    {
+      "repo": "deepseek-ai/FlashMLA",
+      "prs": true,
+      "releases": false
+    },
+    {
+      "repo": "deepseek-ai/DeepEP",
+      "prs": true,
+      "releases": true
+    },
+    {
+      "repo": "deepseek-ai/DeepGEMM",
+      "prs": true,
+      "releases": true
+    },
+    {
+      "repo": "llm-d/llm-d",
+      "prs": true,
+      "releases": true
+    },
+    {
+      "repo": "huggingface/text-generation-inference",
+      "prs": false,
+      "releases": true
+    },
+    {
+      "repo": "huggingface/transformers",
+      "prs": false,
+      "releases": true
+    },
+    {
+      "repo": "ggml-org/llama.cpp",
+      "prs": false,
+      "releases": true
+    },
+    {
+      "repo": "deepseek-ai/DeepSpec",
+      "prs": true,
+      "releases": true
+    },
+    {
+      "repo": "deepseek-ai/3FS",
+      "prs": true,
+      "releases": true
+    },
+    {
+      "repo": "deepseek-ai/TileKernels",
+      "prs": true,
+      "releases": true
+    },
+    {
+      "repo": "deepseek-ai/DualPipe",
+      "prs": true,
+      "releases": true
+    },
+    {
+      "repo": "deepseek-ai/DeepJIT",
+      "prs": true,
+      "releases": true
+    },
+    {
+      "repo": "deepseek-ai/DeepSelect",
+      "prs": true,
+      "releases": true
+    },
+    {
+      "repo": "deepseek-ai/DeepGEMM-Ascend",
+      "prs": true,
+      "releases": true
+    },
+    {
+      "repo": "deepseek-ai/DeepEP-Ascend",
+      "prs": true,
+      "releases": true
+    },
+    {
+      "repo": "Betelgeuse-AI/Betelgeuse",
+      "prs": false,
+      "releases": true
+    },
+    {
+      "repo": "Incept5-AI/inferd",
+      "prs": false,
+      "releases": true
+    },
+    {
+      "repo": "Niko1221/Strata",
+      "prs": false,
+      "releases": true
+    },
+    {
+      "repo": "jesdga95/basalt",
+      "prs": false,
+      "releases": true
+    },
+    {
+      "repo": "mw00/project-maya",
+      "prs": false,
+      "releases": true
+    },
+    {
+      "repo": "magnitudedev/magnitude",
+      "prs": true,
+      "releases": true
+    },
+    {
+      "repo": "Wallawalla47/Infernix",
+      "prs": false,
+      "releases": true
+    },
+    {
+      "repo": "jundot/omlx",
+      "prs": false,
+      "releases": true
+    },
+    {
+      "repo": "simplexai-labs/PolyStrata",
+      "prs": false,
+      "releases": true
+    },
+    {
+      "repo": "opensetlabs/openset-llm",
+      "prs": true,
+      "releases": true
+    },
+    {
+      "repo": "deepseek-ai/DeepInfer",
+      "prs": true,
+      "releases": true
+    },
+    {
+      "repo": "verl-project/verl",
+      "prs": true,
+      "releases": true
+    },
+    {
+      "repo": "THUDM/slime",
+      "prs": true,
+      "releases": true
+    },
+    {
+      "repo": "radixark/miles",
+      "prs": true,
+      "releases": true
+    },
+    {
+      "repo": "areal-project/AReaL",
+      "prs": true,
+      "releases": true
+    },
+    {
+      "repo": "OpenRLHF/OpenRLHF",
+      "prs": true,
+      "releases": true
+    },
+    {
+      "repo": "huggingface/trl",
+      "prs": true,
+      "releases": true
+    },
+    {
+      "repo": "zellige-ai/basinkv",
+      "prs": true,
+      "releases": true
+    },
+    {
+      "repo": "RunanywhereAI/trnrt",
+      "prs": false,
+      "releases": true
+    }
+  ],
+  "feeds": [
+    {
+      "name": "HuggingFace",
+      "url": "https://huggingface.co/blog/feed.xml"
+    },
+    {
+      "name": "vLLM",
+      "url": "https://vllm.ai/blog/rss.xml"
+    },
+    {
+      "name": "Interconnects",
+      "url": "https://www.interconnects.ai/feed"
+    },
+    {
+      "name": "PyTorch",
+      "url": "https://pytorch.org/blog/feed.xml"
+    },
+    {
+      "name": "NVIDIA-GenAI",
+      "url": "https://developer.nvidia.com/blog/category/generative-ai/feed/"
+    },
+    {
+      "name": "TogetherAI",
+      "url": "https://www.together.ai/blog/rss.xml"
+    },
+    {
+      "name": "Modal",
+      "url": "https://modal.com/blog/atom.xml"
+    },
+    {
+      "name": "Anyscale",
+      "url": "https://www.anyscale.com/rss.xml"
+    },
+    {
+      "name": "CharacterAI",
+      "url": "https://blog.character.ai/rss/"
+    },
+    {
+      "name": "llm-d",
+      "url": "https://llm-d.ai/blog/rss.xml"
+    },
+    {
+      "name": "RedHatDev",
+      "url": "https://developers.redhat.com/blog/feed"
+    }
+  ]
+}

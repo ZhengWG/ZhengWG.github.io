@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 358" width="760" height="358" role="img" aria-labelledby="title desc">
+  <title id="title">一个验证名额分给谁？</title>
+  <desc id="desc">vLLM 回归用例中，两条请求各有两个草稿。固定验证要处理六个位置。成本表在第四个位置从一毫秒升至一百毫秒，自适应验证保留两个必算位置，只追加高置信请求的第一个草稿。</desc>
+  <rect x="0" y="0" width="760" height="358" rx="14" fill="#f5f8fa"/>
+  <text x="25" y="36" font-family="sans-serif" font-size="23" font-weight="bold" fill="#15364b">一个验证名额分给谁？</text>
+  <text x="25" y="64" font-family="sans-serif" font-size="16" fill="#415d6f">vLLM 回归用例 · 两条请求各有一个必算位置和两个草稿位置</text>
+  <rect x="24" y="82" width="712" height="124" rx="8" fill="#ffffff" stroke="#bccdd6"/>
+  <text x="42" y="110" font-family="sans-serif" font-size="16" font-weight="bold" fill="#15364b">请求</text>
+  <text x="172" y="110" font-family="sans-serif" font-size="16" font-weight="bold" fill="#15364b">第一个草稿的存活率</text>
+  <text x="431" y="110" font-family="sans-serif" font-size="16" font-weight="bold" fill="#15364b">连续两个草稿的存活率</text>
+  <path d="M 36 122 H 724" stroke="#c9d7dd" fill="none"/>
+  <text x="42" y="150" font-family="sans-serif" font-size="17" fill="#15364b">低置信</text>
+  <text x="172" y="150" font-family="sans-serif" font-size="18" fill="#334d5b">0.10</text>
+  <text x="431" y="150" font-family="sans-serif" font-size="18" fill="#334d5b">0.10 × 0.10 = 0.01</text>
+  <rect x="156" y="161" width="212" height="32" rx="6" fill="#d8efe7"/>
+  <text x="42" y="183" font-family="sans-serif" font-size="17" fill="#15364b">高置信</text>
+  <text x="172" y="183" font-family="sans-serif" font-size="17" font-weight="bold" fill="#13563e">0.90　保留此位置</text>
+  <text x="431" y="183" font-family="sans-serif" font-size="18" fill="#334d5b">0.90 × 0.90 = 0.81</text>
+  <rect x="24" y="220" width="345" height="79" rx="8" fill="#e7edf1"/>
+  <rect x="381" y="220" width="355" height="79" rx="8" fill="#d8efe7"/>
+  <text x="41" y="246" font-family="sans-serif" font-size="16" font-weight="bold" fill="#15364b">固定验证 · 全部草稿</text>
+  <text x="41" y="278" font-family="sans-serif" font-size="20" fill="#15364b">2 必算 + 4 草稿 = 6 个位置</text>
+  <text x="398" y="246" font-family="sans-serif" font-size="16" font-weight="bold" fill="#13563e">自适应验证 · 全批共用预算</text>
+  <text x="398" y="278" font-family="sans-serif" font-size="20" fill="#13563e">2 必算 + 1 草稿 = 3 个位置</text>
+  <text x="25" y="325" font-family="sans-serif" font-size="16" fill="#415d6f">用例设定：验证 2–3 个位置耗时 1 ms，4–6 个位置耗时 100 ms。</text>
+  <text x="25" y="348" font-family="sans-serif" font-size="14" fill="#415d6f">以上耗时来自测试输入。Ergo 在 B300 上的实测见正文。</text>
+</svg>
