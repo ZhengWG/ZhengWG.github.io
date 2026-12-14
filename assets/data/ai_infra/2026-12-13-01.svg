@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 388" width="760" height="388" role="img" aria-labelledby="title desc">
+  <title id="title">共享提示怎样从 260 次扫描减到 3 次</title>
+  <desc id="desc">单组 260 条候选束分成 128、128、4 三块。每块共读提示，各束再读取自己的短尾。一个批桶达到六组时，块宽降为 64，同一组需要五块。次数按单个查询头、一个解码步演算。</desc>
+  <rect width="760" height="388" rx="16" fill="#f5f7f5"/>
+  <text x="26" y="40" font-size="26" font-weight="700" fill="#172f36" font-family="PingFang SC, sans-serif">同一段提示，260 条候选束要读几遍？</text>
+  <text x="27" y="69" font-size="16" fill="#445d63" font-family="PingFang SC, sans-serif">演算条件　一个解码步、一个查询头，260 条束共享提示，各有私有短尾。</text>
+  <rect x="24" y="90" width="712" height="62" rx="8" fill="#e2e7e7"/>
+  <text x="40" y="118" font-size="19" font-weight="700" fill="#263f46" font-family="PingFang SC, sans-serif">逐束扫描</text>
+  <text x="40" y="140" font-size="15" fill="#40565d" font-family="PingFang SC, sans-serif">每条束各读一次提示 KV</text>
+  <text x="708" y="131" font-size="24" font-weight="700" text-anchor="end" fill="#263f46" font-family="PingFang SC, sans-serif">260 次</text>
+  <text x="28" y="187" font-size="19" font-weight="700" fill="#165b58" font-family="PingFang SC, sans-serif">分块共读</text>
+  <text x="132" y="187" font-size="16" fill="#365d5b" font-family="PingFang SC, sans-serif">批桶只有 1 组，每块最多处理 128 条束</text>
+  <rect x="28" y="204" width="256" height="48" rx="6" fill="#186761"/>
+  <rect x="291" y="204" width="256" height="48" rx="6" fill="#186761"/>
+  <rect x="554" y="204" width="8" height="48" rx="3" fill="#db8c39"/>
+  <text x="156" y="234" font-size="17" text-anchor="middle" fill="white" font-family="PingFang SC, sans-serif">128 束 · 共读 1 次</text>
+  <text x="419" y="234" font-size="17" text-anchor="middle" fill="white" font-family="PingFang SC, sans-serif">128 束 · 共读 1 次</text>
+  <text x="572" y="234" font-size="16" fill="#734017" font-family="PingFang SC, sans-serif">4 束 · 再读 1 次</text>
+  <text x="28" y="283" font-size="19" font-weight="700" fill="#165b58" font-family="PingFang SC, sans-serif">合计 3 次</text>
+  <text x="133" y="283" font-size="16" fill="#365d5b" font-family="PingFang SC, sans-serif">每条束仍需读取自己的短尾，并合并两段注意力结果。</text>
+  <path d="M28 306 H732" stroke="#c3d2d0" stroke-width="1"/>
+  <text x="28" y="336" font-size="17" font-weight="700" fill="#263f46" font-family="PingFang SC, sans-serif">同一批桶有 6 组及以上时，块宽切到 64。</text>
+  <text x="28" y="364" font-size="16" fill="#445d63" font-family="PingFang SC, sans-serif">每组变为 64 + 64 + 64 + 64 + 4，共读 5 次。计数是逻辑扫描次数。</text>
+</svg>

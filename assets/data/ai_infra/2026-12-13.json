@@ -1,0 +1,96 @@
+{
+  "date": "2026-12-13",
+  "language": "zh-Hans",
+  "sections": [
+    {
+      "id": "highlights",
+      "title": {
+        "zh": "今日要点",
+        "en": "Highlights"
+      },
+      "blocks": [
+        "生成式检索需要一次返回上千个目录候选时，单卡容量值得按尾延迟重新测。SGLang 与 NVIDIA 本周公布的 LinkedIn 回放中，同一张 H200、相同模型、P95 不超过 1.2 秒且完成率至少 98%，资历标签检索从每秒 3 个请求升至 28 个，招聘候选人检索从 6 个升至 24 个。论文构建把目录约束搬到 GPU，并让一组候选共读提示词。评估自己的服务时，应保留实际束宽、提示长度和目录稀疏度，再决定需要多少张卡。[官方部署说明](https://www.lmsys.org/blog/2026-12-11-sglang-generative-retrieval/) · [论文与对照实验](https://arxiv.org/abs/2611.22309)"
+      ]
+    },
+    {
+      "id": "deep_read",
+      "title": {
+        "zh": "技术深读",
+        "en": "Technical deep dives"
+      },
+      "blocks": [
+        "**检索只生成 3 个 token，为什么还要优化注意力？** · LinkedIn 把每个目录项的语义 ID 编为三个短码。模型每生成一位，就要为最多 2,000 条候选路径打分。SGLang 与 NVIDIA 在 12 月 11 日说明，v1.0.0 已带目录约束输出头和共享上下文注意力。后者需要显式开启，束解码的 CUDA Graph 优化则在 v1.0 切出之后才合入。[版本与启用条件](https://www.lmsys.org/blog/2026-12-11-sglang-generative-retrieval/)\n↳ **少读的是共享提示。** 以图中的 260 条束为例。旧路径按束遍历同一份提示 KV。新内核让一块查询共读它，再为每条束读各自的短尾，用在线 softmax 合并两段结果。单组的最后 4 条仍占一块，所以每个查询头每步要扫提示 3 次。一个批次里有至少 6 组相同束宽的请求时，内核切到 64 条一块，每组扫 5 次。这是逻辑扫描数，实际显存流量还受硬件缓存影响。v1.0.0 的这条路径要求 FlashInfer、MHA 及 FP16/BF16 KV，滑窗模型回到常规注意力。[分块条件](https://github.com/sgl-project/sglang/blob/168f85b3a1d85935da845cef2dd7fdd777329db1/python/sglang/kernels/ops/attention/beam_shared_context.py#L243-L254) · [短尾与合并](https://github.com/sgl-project/sglang/blob/168f85b3a1d85935da845cef2dd7fdd777329db1/python/sglang/kernels/ops/attention/beam_shared_context.py#L145-L200) · [后端条件](https://github.com/sgl-project/sglang/blob/168f85b3a1d85935da845cef2dd7fdd777329db1/python/sglang/srt/beam_search/shared_context_attention.py#L56-L99)\n↳ **目录剪枝后，分数还要能跨束比较。** 基线用 Python 给整张词表打掩码。Trie-Head 在 GPU 上筛合法后继，只保留当前码本的候选分数。同时分块扫描全词表计算归一化分母，否则可选后继很少的父束会被高估。手工回归测试分别检查输出数量、分数排序和与 Transformers 的候选重合率。[候选投影与分母](https://github.com/sgl-project/sglang/blob/168f85b3a1d85935da845cef2dd7fdd777329db1/python/sglang/srt/beam_search/trie_output_head.py#L234-L305) · [排序回归](https://github.com/sgl-project/sglang/blob/168f85b3a1d85935da845cef2dd7fdd777329db1/test/manual/beam_search/test_beam_parity.py#L94-L115)\n↳ **容量和召回要一起验。** 论文用单张 H200，将 SGLang 0.5.19 的 Python 约束实现与论文构建对照，每档跑 5 轮，每轮 1,000 个请求。0.6B 标签模型平均输入 1,653 token，束宽 1,800，开启前缀缓存，在最高达标负载下，P95 从 959 变为 791 毫秒。1.7B 招聘检索平均输入 252 token，束宽 2,000，关闭前缀缓存，最高达标负载从 6 升到 24 QPS，P95 也从 968 升到 1,194 毫秒，已贴近门槛。两项任务的完整候选集分别与基线重合 97.50% 和 93.58%。线上复测应同时记录达标请求数和带标签的召回率，再把目录 ID 解析、下游排序计入端到端耗时。[原始实验表 2、3](https://arxiv.org/pdf/2611.22309#page=8)"
+      ],
+      "diagrams": {
+        "0": {
+          "alt": "260 条束共享同一提示时，单组按 128 条分块需扫提示 3 次，同宽请求达到 6 组时按 64 条分块，每组需扫 5 次。",
+          "file": "2026-12-13-01.svg"
+        }
+      }
+    },
+    {
+      "id": "updates",
+      "title": {
+        "zh": "其他动态",
+        "en": "Other updates"
+      },
+      "blocks": [
+        "**推理引擎与服务（13 条）**",
+        "**SGLang 让同前缀请求并行取回 Mamba 状态** · 已合入。开启仅在主机保存检查点后，后到的请求可借用正在回载的 KV。VR200 上 4 个请求同时命中同一前缀，最后一个请求的首 token 中位时间从 173 降到 127 毫秒。[服务回放](https://github.com/sgl-project/sglang/pull/51058)",
+        "**SGLang 减轻长前缀跨卡传输的 CPU 开销** · 已合入。Mooncake 从连续页区间直接构造描述符。在八路解码上下文并行的模拟页表中，带草稿模型、262,144 token 的串行构造从 37.38 降到 6.52 毫秒，测量仅覆盖发送前准备。[分阶段测量](https://github.com/sgl-project/sglang/pull/50953)",
+        "**HiCache 修复多级流水线等待缓存回执时的死锁** · 已合入。各级按共同收到的最少回执数出队，较慢一级可以继续调度，不再阻塞于尚未产生的回执。[四级流水线故障与修复](https://github.com/sgl-project/sglang/pull/52890)",
+        "**vLLM 提议等请求被抢占再卸载 KV** · 评审中。新模式只在抢占时写出可复用的前缀，可减少正常完成请求的 GPU 到 CPU 传输。现行默认仍是计算完就写。[卸载触发条件](https://github.com/vllm-project/vllm/pull/74021)",
+        "**vLLM 提议统一 Mooncake 与本地缓存的命中判定** · 评审中。远端缺少的块可能已经在本地显存里，共用核心查找逻辑后可接着找远端后缀，避免为中间空洞重算整段。[两级缓存实例](https://github.com/vllm-project/vllm/pull/73895)",
+        "**vLLM-Omni 0.35.0rc1 对齐 vLLM 0.35.0** · 候选版已发布到 PyPI。Vidu S3 的精修阶段可显式启用 CUDA Graph，另有 SM90 INT8 矩阵乘和可选 W8A8 FP8 路径。[候选版说明](https://github.com/vllm-project/vllm-omni/releases/tag/v0.35.0rc1)",
+        "**SGLang 修复流水线预填充发不出首块 KV 的问题** · 已合入。普通多头注意力的对端未上报层号时，按位置映射暂存区，覆盖预填充与解码使用不同张量并行度的部署。[层映射与回归](https://github.com/sgl-project/sglang/pull/52741)",
+        "**SGLang 复用 CUDA Graph 输入复制计划** · 已合入。目标缓冲区布局相同即可复用参数检查。每请求 1 个 token、批量 1–128 时，VR200 上单次解码输入准备从 47–49 降到 22–24 微秒。[主机侧对照](https://github.com/sgl-project/sglang/pull/51055)",
+        "**SGLang 为 Mori 接入带版本的控制协议** · 已合入。注册 56 个 KV 缓冲区时，注册消息从 18 帧减到 2 帧，新旧节点可协商格式。作者提供了协议测量，AMD 真机传输仍待验证。[协议与测试范围](https://github.com/sgl-project/sglang/pull/55921)",
+        "**Dynamo 多模态路由复用占位掩码** · 评审中。vLLM 前端用同一份掩码构建路由键和工作进程输入，并延后复制展开后的提示，可减少事件循环上对大张量的重复读取。[前端改动](https://github.com/ai-dynamo/dynamo/pull/20761)",
+        "**vLLM 修复 Molmo2 的按层量化配置** · 已合入。文本投影、嵌入和输出头现在携带完整模块路径，原先按层名排除量化的规则可以正确生效。[层名与匹配规则](https://github.com/vllm-project/vllm/pull/72380)",
+        "**inferd 0.7.5 修复 Qwen4 工具调用** · 已发布。关闭思考模式也能返回工具调用，带类型的参数保留原类型。发布方已在多款 Mac 上验证，发布时 DGX Spark 测试仍未完成。[发行说明](https://github.com/Incept5-AI/inferd/releases/tag/v0.7.5)",
+        "**Zerogravity 公开可编程的 Rust 推理运行时** · 社区发布。已有原生服务、Rust SDK 和 MCP。作者列明早期 CUDA、ROCm 测量的输入输出长度，弹性内存和分布式推理仍在路线图中。[项目与测量边界](https://github.com/abird-ai/zerogravity) · [作者发布帖](https://news.ycombinator.com/item?id=50867179)",
+        "**内核、硬件与端侧（15 条）**",
+        "**BF16 权重无损压缩在不同显卡上有相反结果** · AmaFloat 更新社区测量。权重在寄存器中解码，同一 Qwen3-0.6B 测试在 RTX 3050 上提速 13.3%，在 5080 和 2050 上分别变慢 8.3% 和 34.8%。显存能否装下、解码能否提速要分别测。[跨卡对照](https://github.com/AmaLS367/AmaFloat/blob/9ca72d910d059f4a351a4a25a1da61e13e5f382c/README.md)",
+        "**V100 单卡跑 Qwen4 公布长上下文实测** · volta-revival 发布。32 GB V100、UD-Q6_K_XL、单请求，冷输入 30K 到首 token 为 4.53 秒，500K 为 94.7 秒。卡关闭 ECC 并提高了显存时钟，长上下文各用例只生成一次。[硬件条件与分档结果](https://github.com/ddominet/volta-revival/blob/cda009a9d8e3c61aae960003a177d2ba796cf263/README.md)",
+        "**Magnitude 将相对位置偏置注意力改为分块 Vulkan 内核** · 已合入。作者在 Radeon 8060S 上使用 Inkling 2 Mini 的 Q8_0 检查点，5,216 token 预填充从 63.87 降到 8.89 秒，后续解码从约 18 升到 26 token/s。[同机实测](https://github.com/magnitudedev/magnitude/pull/387)",
+        "**TokenSpeed 改善 MI355X 上的长上下文 KV 并行解码** · 已合入。GLM-5.3 的查询、候选索引和局部结果通过 Iris 跨卡读取，缩短小集合通信路径。四路张量及 KV 并行，在 150K、300K 上下文下解码步提速 11%–15%。[硬件与负载](https://github.com/lightseekorg/tokenspeed/pull/4614)",
+        "**SGLang 可为 HiCache 逐层回载指定线程块配额** · 已合入，默认沿用原设置。VR200 上边解码边读 384 页，配额由 4 提到 16 时，12 层回载从 2,598 降到 884 微秒。配额再加大会与解码争用计算资源。[配额扫描](https://github.com/sgl-project/sglang/pull/51062)",
+        "**Qwen3.8 的 NVFP4 专家输出合并少一次启动** · SGLang 已合入。匹配 CUDA、BF16、隐藏维 2,560、top-10 的形状时，路由专家归并和共享专家门控走融合内核。256 token 的整层图回放从 172.7 降到 162.3 微秒。[整层与服务对照](https://github.com/sgl-project/sglang/pull/46632)",
+        "**TensorRT-LLM 调整 Kimi K3 小批量的共享专家启动时机** · 已合入。外部专家通信启用时，共享专家可等分发开始再计算，填补通信空档。默认阈值为每个 rank 32 token，更大批量沿用原调度。[流与阈值](https://github.com/NVIDIA/TensorRT-LLM/pull/21265)",
+        "**FlashInfer 试验直接读取 352 字节 NVFP4 KV 的稀疏 MLA** · 评审中。在 SM103 上保持相同缓存布局，热 L2、12 个头的 9 种形状均快于对照。增至 96 个头且对照查询已转成 FP8 时，几何平均反而变慢。[同布局基线](https://github.com/flashinfer-ai/flashinfer/pull/10805)",
+        "**FlashMLA 为等块数批次并行生成 split-KV 描述符** · 评审中。每条请求的 KV 块数相同时，各线程可直接推导分区边界。块数不同继续走贪心分配。两条路径保持同一注意力接口。[调度分支](https://github.com/deepseek-ai/FlashMLA/pull/265)",
+        "**SGLang 将大词表 EAGLE 验证采样分给多个线程块** · 已合入。SM 10.x、FP32 概率、词表至少 128,000 且满足对齐等条件时启用。小词表继续用原内核，避免额外启动拖慢验证。[分派和逐位一致性测试](https://github.com/sgl-project/sglang/pull/51051)",
+        "**SGLang 在 FP8 分片缩放系数一致时跳过重量化** · 已合入。融合的 QKV 或门控权重可直接保留原字节，避免很小的数值在 FP16 中间步骤下溢。[精度回归](https://github.com/sgl-project/sglang/pull/54703)",
+        "**Project Maya 1.2.16 验证多卡 PCIe 复制是否真正可用** · 已发布。Qwen4 启动时逐对做 1 MiB 往返校验，驱动报告可访问但复制结果错误时，改走主机中转，避免整次生成退化为 token 0。[热修复说明](https://github.com/mw00/project-maya/releases/tag/v1.2.16)",
+        "**PolyStrata 更新 Qwen4 的桌面投机解码** · poly.14 已发布。RTX 4090 D、UD-IQ2_XS、Q8_0 KV、单路代码生成测试中，作者记录 DFlash2 峰值从 328.1 升到 553.0 token/s，新版平均为 496.5 token/s。[逐负载测量](https://github.com/simplexai-labs/PolyStrata/releases/tag/v0.2.20-poly.14)",
+        "**oMLX 为 Apple GPU 加入 oQh 网格量化** · 0.8.6rc2 候选版。权重保存为 trellis 编码，搭配专用解码内核。发布方给出与同体积 oQe 权重的保真度对照和可下载制品。[候选版与权重](https://github.com/jundot/omlx/releases/tag/v0.8.6rc2)",
+        "**Refract 的实验版融合 Qwen4 单行 MoE 路由** · 0.2.0 实验更新。Apple 芯片的 Zig/Metal 实现将 top-k 并入门控与上投影，覆盖单 token 解码，同时更新了窄批量路径和基准。[实现与测试记录](https://github.com/CerebralCoding/refract/commit/f21082da4ac76e16fd34aa7fc42f1a53921af9ba)",
+        "**强化学习与后训练（10 条）**",
+        "**TRL 的 Gated DeltaNet 隐性显存修复已合入** · 12 月 10 日跟踪的提案在 11 日落地。AsyncGRPO 树形合批跳过会溢出寄存器的自动调优配置。头维 128 时，前后向后的显存占用在 H100 上从 6.39 降到 1.14 GB，在 B300 上从 7.10 降到 1.25 GB。[两种硬件复测](https://github.com/huggingface/trl/pull/8897)",
+        "**TRL 修正 Inkling 1 的训练对数概率** · 已合入。融合输出头和蒸馏损失恢复模型规定的隐藏状态缩放，同时排除填充词表行，避免训练静默使用放大 24 倍的 logits。[模型原始前向对照](https://github.com/huggingface/trl/pull/8908)",
+        "**TRL 支持视觉语言模型多教师蒸馏** · 已合入。训练器将处理后的图片按样本送给各自的教师，图像与文本在打乱后仍一一对应，已覆盖 Qwen2.5-VL、Gemma 3 等六个模型系列。[训练测试](https://github.com/huggingface/trl/pull/8681)",
+        "**Miles 的 Ergo 适配可同步 MXFP4 专家权重** · 已合入 Ergo 专项分支。从 BF16 训练端导出时，路由专家按发布权重的 E2M1 与块级缩放格式打包，解决首次同步失败。[权重映射](https://github.com/radixark/miles/pull/5313)",
+        "**Miles 固定 Ergo 路由专家的求和次序** · 已合入 Ergo 专项分支。一次前向和激活重算能得到相同的专家输出。反向仍有原子累加，梯度逐位复现需另外验证。[数值边界](https://github.com/radixark/miles/pull/5317)",
+        "**Miles 可在 Megatron 初始化后冻结长寿命 Python 对象** · 已合入，需显式开启。单机 8 张 H200、27B Qwen、相同采样数据下，训练与采样共置的 GRPO 每步中位时间从 120.51 降到 118.75 秒，节省来自卸载和唤醒。[分阶段计时](https://github.com/radixark/miles/pull/5205)",
+        "**AReaL 修正长度惩罚下的任务正确率** · 已合入 Ascend 分支。答对但超长的响应仍可获得较低训练奖励，日志和正确率分组则保留原始成绩，方便区分能力退化与惩罚变化。[评分回归](https://github.com/areal-project/AReaL/pull/2121)",
+        "**TRL 多卡分片时在输出头所在设备计算对数概率** · 已合入。Triton 启动跟随输入所在 GPU，修复输出头放到非零号卡时偶发的梯度异常和非法地址错误。[设备上下文修复](https://github.com/huggingface/trl/pull/8885)",
+        "**TRL 修订混合架构的训练 FLOP 估算** · 已合入。仅常规注意力层增加随序列长度变化的打分项，线性注意力、Mamba 和卷积层使用各自的计算口径。循环状态更新仍省略。[估算范围与验证](https://github.com/huggingface/trl/pull/8718)",
+        "**verl 增加昇腾 A5 的 SGLang 训练镜像构建** · 已合入。CANN 9.1.0 对齐 SGLang 1.0.0，ARM64 和 AMD64 两种构建均成功后才发布统一镜像标签。[构建流程](https://github.com/verl-project/verl/pull/9175)",
+        "**开源模型与权重（3 条）**",
+        "**Aleph Alpha 公开 Bienenelfe-Mini 的后训练轨迹** · 12 月 12 日发布，Apache 2.0，权重可直接下载。两组 RL 实验每 500 步保留 BF16 检查点，便于在同一步比较加入在线策略蒸馏的影响。最终版为 FP8，A100 可选 BF16 分支，模型卡将用途限定为研究评估。[模型卡与权重分支](https://huggingface.co/Aleph-Alpha/Bienenelfe-Mini)",
+        "**Thinking Machines 公开 Inkling 2 Mini Base** · 12 月 11 日发布，Apache 2.0，权重可直接下载。26.4B 多模态基座在指令微调和 RL 前截取。中间层重复三次，按实际执行计每 token 激活 5.4B 参数，可作为后训练实验的共同起点。[官方模型卡](https://huggingface.co/thinkingmachines/Inkling-2-Mini-Base)",
+        "**Cloudflare 公开 Clef 2 的骨干和决策头** · 12 月 11 日发布，Apache 2.0，权重可直接下载。Qwen4-35B-A3B 的视觉语言骨干与联合输出头一次前向即可回答多道预设问题，每题返回各选项的概率，省去逐 token 生成和答案解析。[官方公告](https://developers.cloudflare.com/changelog/post/2026-12-11-clef-2-workers-ai/) · [权重文件与接口](https://huggingface.co/Cloudflare/clef-2)"
+      ]
+    },
+    {
+      "id": "coverage",
+      "title": {
+        "zh": "采集说明",
+        "en": "Coverage"
+      },
+      "blocks": [
+        "覆盖 12 月 11–13 日的增量。Reddit 和部分博客订阅抓取失败，已从官方页面补查引擎与权重发布。arXiv、HF 论文列表去重后均为空。深读采用 12 月 11 日的官方部署说明，性能数据来自其引用的早期论文。"
+      ]
+    }
+  ]
+}

@@ -1,8 +1,13 @@
 {
   "schema_version": 1,
-  "latest": "2026-12-10",
+  "latest": "2026-12-13",
   "language": "zh-Hans",
   "reports": [
+    {
+      "date": "2026-12-13",
+      "file": "2026-12-13.json",
+      "items": 48
+    },
     {
       "date": "2026-12-10",
       "file": "2026-12-10.json",
@@ -67,11 +72,6 @@
       "date": "2026-11-27",
       "file": "2026-11-27.json",
       "items": 58
-    },
-    {
-      "date": "2026-11-26",
-      "file": "2026-11-26.json",
-      "items": 77
     }
   ],
   "repos": [
