@@ -1,0 +1,95 @@
+{
+  "date": "2026-12-14",
+  "language": "zh-Hans",
+  "sections": [
+    {
+      "id": "highlights",
+      "title": {
+        "zh": "今日要点",
+        "en": "Highlights"
+      },
+      "blocks": [
+        "DeepSeek 今日把 `deepseek-flash` 切到 V4.1-Flash-1214。部署长任务智能体时，值得把每个任务等待工具返回的轮数列入升级验收。官方在 Claude Code 框架下测 Terminal-Bench 4.1，最高推理预算下，1017 到 1214 的通过率从 39.2% 升至 61.1%，任务耗时从约 1.46 小时降至 0.97 小时。两版总输出长度相近，官方将部分收益归于同轮发起多个工具调用。自己的任务能省多少，取决于调用之间有没有依赖，以及执行器是否允许并发。[官方更新](https://api-docs.deepseek.com/updates/#date-2026-12-14) · [模型卡与实测图](https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash-1214)"
+      ]
+    },
+    {
+      "id": "deep_read",
+      "title": {
+        "zh": "技术深读",
+        "en": "Technical deep dives"
+      },
+      "blocks": [
+        "**DeepSeek 1214 怎样让智能体少等一轮工具结果？** · 1214 已上线，官方也按 MIT 许可开放了 48 个 Safetensors 权重分片，无需申请访问。自托管时，模型可以在一条回复中列出多次调用，执行器决定它们何时开跑。配套的 deepseek-recipe 负责编解码，工具调度由宿主实现。[权重与许可](https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash-1214/tree/main) · [接口分工](https://github.com/deepseek-ai/deepseek-recipe)\n↳ **先分发，再按 ID 对齐。** 官方回归用例把三个同名、不同命名空间的查询编码进一次回复，再解析回来，逐项检查名称、次序和参数。生产库的 Chat Completions 入口检查每个调用都收到唯一匹配的结果，V4.1 编码器按原调用 ID 排列这些结果。因此读配置 B 即使先于读索引 A 完成，下一轮提示仍能按 A、B 读取。[多调用往返测试](https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash-1214/blob/1589ebaad349c28fa53ee02584ff0b48c1728522/encoding/test_encoding.py#L381-L417) · [结果匹配检查](https://github.com/deepseek-ai/deepseek-recipe/blob/935817c66f5d6e64838f419692545f06787e485f/deepseek-recipe/src/protocol/openai/chat_completion/request/convert.rs#L493-L519) · [排序实现](https://github.com/deepseek-ai/deepseek-recipe/blob/935817c66f5d6e64838f419692545f06787e485f/deepseek-recipe-encoding/src/v4/dsv41.rs#L359-L413)\n↳ **看图中的第 3 秒。** 两次读取的参数都已知时，并发只需等较慢的 A，相比串行少等 2 秒。若 B 需要 A 查出的文件名，就得等 A 返回后再发起 B。图中是演算；队列拥堵、并发上限和模型生成时间都会改变实际差额。\n↳ **复测时同时看成功率和耗时。** 官方 DeepSWE v1.1 图中，通过率同为约 80.5% 时，1017 用最高推理预算约需 0.79 小时，1214 用低预算约需 0.24 小时。这是整项任务的读图近似值。公开结果缺少固定并发度的消融，无法单独量出工具并行贡献了多少。可用相同任务、工具和推理预算，分别以串行和并发执行两版权重，记录通过率、完成耗时、工具等待轮数和输出 token。[两项评测原图](https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash-1214/resolve/1589ebaad349c28fa53ee02584ff0b48c1728522/assets/dsv41_pareto.png)"
+      ],
+      "diagrams": {
+        "0": {
+          "alt": "独立的两次读取分别耗时 3 秒和 2 秒，执行器同轮启动后 3 秒即可收齐，结果仍按调用顺序编码。",
+          "file": "2026-12-14-01.svg"
+        }
+      }
+    },
+    {
+      "id": "updates",
+      "title": {
+        "zh": "其他动态",
+        "en": "Other updates"
+      },
+      "blocks": [
+        "**推理引擎与服务（13 条）**",
+        "**TokenSpeed 缩短多请求预填充** · 已合入。DeepSeek V4.1 在各卡间轮换分片起点，同一轮复用历史 KV 索引。8 张 H20、QCP8/KVP8 下，32 个 1K 冷请求从 1,489 降至 712 毫秒，单个 128K 请求仅快约 3%。[分负载消融](https://github.com/lightseekorg/tokenspeed/pull/4531)",
+        "**TokenSpeed 削减长提示缓存的调度开销** · 已合入。新叶节点接入时跳过无用的祖先遍历。Release 构建中，串起 32,000 页并取一次快照从 870 降至 9.5 毫秒，测的是缓存管理线程。[页数对照](https://github.com/lightseekorg/tokenspeed/pull/4643)",
+        "**vLLM-Omni 让 Vidu S3 Avatar 在显存紧张时用 CPU 编音频** · 已合入。视频 VAE 驻留期间，先为音频编码器估算参数、缓冲区及 1 GiB 工作空间，放不下就在 CPU 上执行，避免同一请求倒在显存峰值。[放置条件与回退](https://github.com/vllm-project/vllm-omni/pull/12226)",
+        "**llm-d 修正精确前缀路由的快照恢复** · 部署配置已合入。路由器已能从连接识别副本，示例改用只含模型名的 KV 事件主题，GKE 恢复快照时不再带入旧 Pod 的地址。[部署变更](https://github.com/llm-d/llm-d/pull/3292)",
+        "**vLLM 新增保留图像宽高比的 SigLIP2 嵌入服务** · 已合入。NaFlex 图像塔把每张图的有效图块紧密排列，不同图块预算的请求可合批，适用于混合尺寸的图文检索。[模型适配](https://github.com/vllm-project/vllm/pull/72034)",
+        "**vLLM-Omni 缩短 MiniMax-H3 参考视频准备路径** · 已合入。Ref2VA 让 ffmpeg 直接输出视频 VAE 和视觉采样器要读的 RGB 帧，省去写无损 MP4 再解码的一轮，作者逐字节比对了结果。[帧对照与准备耗时](https://github.com/vllm-project/vllm-omni/pull/10930)",
+        "**Mooncake 区分键不存在和存储后端出错** · 已合入。Rust 存储的单键查询与批量查询对齐。Reshard 读取权重时，超时或服务异常可以走错误处理，避免把故障当作缓存未命中。[返回值约定](https://github.com/kvcache-ai/Mooncake/pull/5978)",
+        "**vLLM 提议把 HiSparse 回载移出计算流** · 评审中。新请求从主存复制 KV 时，已有请求可继续解码，待所有参与的 worker 报告复制完成后，新请求才进入调度。[两次请求的执行顺序](https://github.com/vllm-project/vllm/pull/74193)",
+        "**Dynamo 按数据并行 rank 避开过载实例** · 评审中。某个 rank 返回过载后，路由器暂避这个 worker/rank 组合一秒，其余 rank 仍能接流量，减轻重复派发和整机闲置。[过载反馈](https://github.com/ai-dynamo/dynamo/pull/20166)",
+        "**vLLM 修正混合采样批次的尾部概率** · 评审中。在 PyTorch 回退路径，邻请求开启 top-p 会让关闭 top-p 的请求也丢失有限的 logprob。修正可保留该请求经 top-k 筛选后的候选。[三项 logits 的回归例](https://github.com/vllm-project/vllm/pull/74331)",
+        "**TensorRT-LLM 提议给 KV 容量估算预留驱动空间** · 评审中。H100 上即使物理显存尚余约 1.2 GiB，PyTorch 也可能因分配额度耗尽而无法创建 logits。提案在确定 KV 池前先扣驱动余量。[显存分项](https://github.com/NVIDIA/TensorRT-LLM/pull/23957)",
+        "**SGLang 试验让预填充和解码共用专家池** · 草案。昇腾 A3 的 ModelSlim DeepSeek-V4 可将路由专家放入独立 FFN 池，注意力侧按需发激活，适用于两阶段专家负载不对称的部署。[支持矩阵](https://github.com/sgl-project/sglang/pull/58070)",
+        "**Qwen-Image-2.1 公布多参考图编辑的缓存收益** · 技术报告。输入图和指令的 KV 可跨去噪步复用。八张 1024×1024 参考图生成同尺寸图像时，作者测得端到端速度为全注意力基线的 6.70 倍。[论文实验](https://arxiv.org/abs/2612.18943)",
+        "**内核、硬件与端侧（12 条）**",
+        "**vLLM Ascend 公布 Atlas 950 上的宽专家并行实测** · 官方测试。DeepSeek-V4.1-Flash 每 NPU 并发 32，DEP8 到 DEP64 从 3,410 升至 6,605 输出 token/s/NPU。测试使用模拟 128K KV、均衡路由、固定接受长度 3.25，Engram 也从主存移到 HBM。[配置与阶段耗时](https://vllm.ai/blog/2026-12-14-atlas-950-superpod-deepseek-v41-flash)",
+        "**DeepEP 修复跨节点专家分发回退** · 已合入。尾部计数器改按运行时 rank 数紧密排列。两台各 8 张 B300、EP16 时，16,384 token 的混合分发从 3,872 降至 1,426 微秒。[通信微基准](https://github.com/deepseek-ai/DeepEP/pull/794)",
+        "**DeepEP 分开注册控制信号和数据缓冲** · 已合入。NCCL 对握手信号强制排序，对载荷保留默认窗口，使 PCIe RDMA 数据传输仍可用宽松排序。[NCCL 窗口变更](https://github.com/deepseek-ai/DeepEP/pull/863)",
+        "**FlashInfer 给 Hopper 补齐 QSA 索引与 top-512** · 已合入。通过现有 DSA 接口给 Qwen3.8 的压缩键打分，长候选列先做阈值预筛，再精确选择，作者对照了 SGLang TileLang 的分数。[精度与分派条件](https://github.com/flashinfer-ai/flashinfer/pull/10292)",
+        "**Mooncake 集合通信可直接读写连续切片** · 已合入。当各 peer 的张量是同一块存储的连续视图时，跳过中转缓冲。在 H100 即时执行测试中，四卡 all-gather 带宽为原来的 1.31 倍。[通信测试](https://github.com/kvcache-ai/Mooncake/pull/6396)",
+        "**TokenSpeed 减半 Kimi 稀疏索引候选分数的通信量** · 已合入。选 BF16 分数时，top-2048 的每个查询、每个 rank 交换 4 KiB 分数，原来是 8 KiB，候选 ID 仍需传输。[通信负载](https://github.com/lightseekorg/tokenspeed/pull/4679)",
+        "**TokenSpeed 可把 Kimi K3.1 的 896 个专家排到 24 卡** · 已合入。每卡分配 38 个槽。权重分片模式留空多出的 16 槽，静态专家并行模式可把它们填为副本，部署时可按拓扑选布局。[两种放置策略](https://github.com/lightseekorg/tokenspeed/pull/4655)",
+        "**TokenSpeed 在单 GPU 的两个局部域分别执行 NVFP4 专家** · 已合入，需显式选择后端。每个 token 量化、路由一次，权重和缩放系数按域放置，两条流各自计算对应矩阵分块。支持范围取决于硬件和模型形状。[后端与校验](https://github.com/lightseekorg/tokenspeed/pull/4579)",
+        "**ESE v2.0 公布三级专家缓存的冷盘对照** · 已发布。10 GB RTX 3080、56 GiB Qwen4 权重配冷 SATA 盘，锁页主存从关闭改为限额 6 GiB，读盘量减少 30%，生成却从 2.73 降至 1.53 token/s。容量决策还要看逐 token 等待。[三档同路由对照](https://github.com/xero00000/expert-streaming-engine/releases/tag/v2.0.0)",
+        "**aot-llm 展示单文件模型部署** · 今日社区演示。GGUF 权重随可执行文件按需映射。作者测得页缓存已热时，进程启动到开始前向约 0.2 毫秒，冷缓存到首个 token 为 0.6–0.7 秒。[测量口径](https://github.com/p10node/aot-llm)",
+        "**OXIL 为编辑过的 Qwen4 历史复用部分状态** · 今日社区展示。Apple 芯片上的 Metal 引擎会在拼接边界检查注意力和循环状态的偏差，超过阈值就回退重算。适用负载是保留长后缀的上下文编辑。[缓存与回退条件](https://github.com/zach0028/oxil/blob/main/docs/ARCHITECTURE.md)",
+        "**Strata 修复 Qwen4 引擎升级次序** · 0.2.31 已发布。从 0.2.29 更新时先装匹配的引擎，再取新版模型，避免应用显示已更新、推理仍走旧路径。Mac 也获得 0.1.79 引擎。[发行说明](https://github.com/Niko1221/Strata/releases/tag/v0.2.31)",
+        "**强化学习与后训练（13 条）**",
+        "**verl 单条采样默认只取最终输出** · 已合入。Qwen3-0.6B、单 B300、vLLM 0.30 的 GRPO 实测中，去掉逐步构造累计输出后，采样从每步 13.52 降至 11.30 秒，训练整步从 25.76 降至 23.47 秒。[整步对照](https://github.com/verl-project/verl/pull/9041)",
+        "**TRL 降低 AsyncGRPO 树打包的显存峰值** · 已合入。用子树区间判断 token 可见性，省掉常驻的平方掩码。H100 上 Qwen4 单个索引层、64K token 的前反向从 48 降至 44 GiB，从 0.97 降至 0.86 秒。[单层实验](https://github.com/huggingface/trl/pull/8869)",
+        "**TRL 修正组内恒定奖励对优势值的干扰** · 已合入。启用先归一化再求和时，浮点残差会被二次放大。每提示采样 6 次的回归例中，恒定奖励产生的最大绝对优势从 0.788 回到 0。[奖励聚合回归](https://github.com/huggingface/trl/pull/8944)",
+        "**verl 修正流水广播权重时的双缓冲复用** · 已合入。单发送端先等上一轮 NCCL 广播入队，再同步 GPU，最后交换缓冲区，防止上一桶权重还在发送就被下一桶覆盖。[缓冲区时序](https://github.com/verl-project/verl/pull/9195)",
+        "**TRL 修正 Inkling 图像在训练样本间的切分** · 已合入。GRPO、RLOO 和蒸馏训练器按每张图的 patch 数切像素行，避免图块落入其他样本、使奖励对错图像。[图像批次布局](https://github.com/huggingface/trl/pull/8904)",
+        "**AReaL 将超出图像数上限的请求隔离** · 已合入。SGLang 在调度前拒绝过长图像历史时，路由器释放该请求的租约，共享采样池可以继续处理其他轨迹。[请求级处理](https://github.com/areal-project/AReaL/pull/2144)",
+        "**AReaL 保留有双重凭据的超时轨迹** · 已合入。Arena 判定运行超时且执行回执确认进程被终止时，已完成的交互以零奖励进入训练，基础设施故障继续走错误处理。[保留条件](https://github.com/areal-project/AReaL/pull/2077)",
+        "**verl 让蒸馏按指定 token ID 查询对数概率** · 已合入。Liger 0.8.6 的融合输出头可直接处理逐位置候选 ID，蒸馏和分数中心化可以沿用 Liger 后端。[接口与验证](https://github.com/verl-project/verl/pull/9014)",
+        "**verl 试验跨权重版本保留会话前缀** · 草案，默认关闭。延续中的会话可在限定版本数内沿用旧缓存标识，减少权重同步后的整段重算，需权衡旧权重 KV 对采样分布的影响。[缓存版本边界](https://github.com/verl-project/verl/pull/9230)",
+        "**Miles 提出 Kimi K3.1 全模型 LoRA 强化学习配方** · 评审中。按 32 张 H200 和 16 张 B300 分别规划 93 层模型的冻结专家、适配器和 KV 容量，运行依赖尚待合入的权重导出等改动。[配方与依赖](https://github.com/radixark/miles/pull/5339)",
+        "**WaveRL 用波形给语音模型做蒸馏** · 论文实验。学生先解码出声音，再由冻结的 TTS 教师重新编码并给出声学奖励。两种模型无需共用语音词表，在各自基线上 VStyle 总分相对提高 8.4% 和 9.1%。[方法与实验](https://arxiv.org/abs/2612.18324)",
+        "**CoWISE 用任务结果训练世界模型** · 论文实验。智能体根据预测选择保留或修订动作，再用任务成败训练共享骨干，使世界模型学会保留对决策有用的信息。作者在四个基准上比较了 7B 和 9B 配置。[联合训练实验](https://arxiv.org/abs/2612.18226)",
+        "**ResiSight 用两种视觉预算校准自蒸馏** · 本期 HF 论文。让同一教师分别看完整和压缩图像，两者分歧大时降低完整视图监督的权重。Qwen3.5-9B 仅保留 1% 视觉 token 时，三项幻觉评测均优于常规在线自蒸馏。[压缩预算对照](https://arxiv.org/abs/2612.16368)",
+        "**开源模型与权重（2 条）**",
+        "**Fish Audio 开放 Realtime1-Mini 的语音理解与轮次检测权重** · 已发布。Thinker 和 ATD 均可直接下载，自托管可另接流式 TTS，SGLang-Omni 已合入适配。权重采用 Fish Audio Community License v1.1，对外提供通用托管推理须另获授权。[官方发布](https://fish.audio/blog/fish-audio-realtime1-mini/) · [权重许可](https://huggingface.co/fishaudio/realtime1-mini-atd/blob/main/LICENSE) · [引擎接入](https://github.com/sgl-project/sglang-omni/pull/5261)",
+        "**RLinf 开放 Lento 1.0** · 权重已发布。基于 Qwen3.8-27B，仅用 6,600 条仿真轨迹监督微调，生成紧凑控制指令。作者实机单步耗时 0.89 秒，已扣除网络，18 个权重分片按 Apache 2.0 公开下载。[模型卡与权重](https://huggingface.co/RLinf/Lento-1.0) · [实机测量](https://arxiv.org/abs/2612.18627)"
+      ]
+    },
+    {
+      "id": "coverage",
+      "title": {
+        "zh": "采集说明",
+        "en": "Coverage"
+      },
+      "blocks": [
+        "窗口自 12 月 12 日起。Reddit 抓取返回 404，arXiv 关键词源未返回条目，论文另据当日 Hugging Face 选单核对原文。PR 状态按核验时记录。"
+      ]
+    }
+  ]
+}
