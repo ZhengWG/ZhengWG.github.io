@@ -1,8 +1,13 @@
 {
   "schema_version": 1,
-  "latest": "2026-12-14",
+  "latest": "2026-12-15",
   "language": "zh-Hans",
   "reports": [
+    {
+      "date": "2026-12-15",
+      "file": "2026-12-15.json",
+      "items": 47
+    },
     {
       "date": "2026-12-14",
       "file": "2026-12-14.json",
@@ -67,11 +72,6 @@
       "date": "2026-11-29",
       "file": "2026-11-29.json",
       "items": 62
-    },
-    {
-      "date": "2026-11-28",
-      "file": "2026-11-28.json",
-      "items": 59
     }
   ],
   "repos": [
@@ -302,6 +302,26 @@
     },
     {
       "repo": "RunanywhereAI/trnrt",
+      "prs": false,
+      "releases": true
+    },
+    {
+      "repo": "sgl-project/sglang-neuron",
+      "prs": true,
+      "releases": true
+    },
+    {
+      "repo": "san-digital/tokspur",
+      "prs": false,
+      "releases": true
+    },
+    {
+      "repo": "davide-troiani/moeshift",
+      "prs": false,
+      "releases": true
+    },
+    {
+      "repo": "pjmalandrino/llvq-tetra",
       "prs": false,
       "releases": true
     }
