@@ -1,8 +1,13 @@
 {
   "schema_version": 1,
-  "latest": "2026-12-15",
+  "latest": "2026-12-16",
   "language": "zh-Hans",
   "reports": [
+    {
+      "date": "2026-12-16",
+      "file": "2026-12-16.json",
+      "items": 46
+    },
     {
       "date": "2026-12-15",
       "file": "2026-12-15.json",
@@ -67,11 +72,6 @@
       "date": "2026-11-30",
       "file": "2026-11-30.json",
       "items": 12
-    },
-    {
-      "date": "2026-11-29",
-      "file": "2026-11-29.json",
-      "items": 62
     }
   ],
   "repos": [
@@ -322,6 +322,11 @@
     },
     {
       "repo": "pjmalandrino/llvq-tetra",
+      "prs": false,
+      "releases": true
+    },
+    {
+      "repo": "rizagp/inferzero",
       "prs": false,
       "releases": true
     }
