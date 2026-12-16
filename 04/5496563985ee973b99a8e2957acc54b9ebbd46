@@ -1,0 +1,18 @@
+assets/data/ai_infra/2026-12-16-01.svg
+  h_f24678db55a76e 1-22
+assets/data/ai_infra/2026-12-16.json
+  h_f24678db55a76e 2,12,16,18-19,22-29,32,34-35,38-81
+assets/data/ai_infra/index.json
+  h_f24678db55a76e 3,6-10,327-331
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.9",
+  "base_commit_sha": "045496563985ee973b99a8e2957acc54b9ebbd46",
+  "prompts": {},
+  "humans": {
+    "h_f24678db55a76e": {
+      "author": "ZhengWG <zwg0606@gmail.com>"
+    }
+  }
+}
