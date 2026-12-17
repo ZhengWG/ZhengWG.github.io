@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 400" role="img" aria-labelledby="title desc">
+  <title id="title">Realtime Omni bottleneck moved from a decode step to stage handoff</title>
+  <desc id="desc">One Thinker for understanding, two Talker and two Code2Wav replicas, async chunked handoff. First audio waits on the slowest handoff.</desc>
+  <rect width="920" height="400" fill="#f7f6f3"/>
+  <text x="28" y="36" font-size="18" font-weight="700" fill="#1a1a1a" font-family="ui-sans-serif, system-ui, sans-serif">The bottleneck is the queue between stages, not one more GEMM</text>
+  <text x="28" y="56" font-size="12" fill="#5c5c5c" font-family="ui-sans-serif, system-ui, sans-serif">Qwen3-Omni-30B-A3B · 3 GPUs · concurrency 64: 2.2 → 11.7 req/s, first audio 5884 → 632 ms.</text>
+
+  <rect x="28" y="84" width="200" height="196" rx="8" fill="#eef2ff" stroke="#534ab7"/>
+  <text x="128" y="116" text-anchor="middle" font-size="13" font-weight="650" fill="#534ab7" font-family="ui-sans-serif, system-ui, sans-serif">Thinker × 1</text>
+  <text x="128" y="144" text-anchor="middle" font-size="11" fill="#4338ca" font-family="ui-sans-serif, system-ui, sans-serif">Understanding bottleneck</text>
+  <text x="128" y="166" text-anchor="middle" font-size="11" fill="#5c5c5c" font-family="ui-sans-serif, system-ui, sans-serif">Text · visual KV</text>
+  <text x="128" y="188" text-anchor="middle" font-size="11" fill="#5c5c5c" font-family="ui-sans-serif, system-ui, sans-serif">APC + incremental window</text>
+  <text x="128" y="220" text-anchor="middle" font-size="11" fill="#534ab7" font-family="ui-sans-serif, system-ui, sans-serif">Best batch stays small</text>
+  <text x="128" y="242" text-anchor="middle" font-size="11" fill="#5c5c5c" font-family="ui-sans-serif, system-ui, sans-serif">SLO is TTFT</text>
+
+  <polygon points="244,182 260,174 260,190" fill="#0f766e"/>
+  <text x="278" y="170" text-anchor="middle" font-size="10" fill="#0f766e" font-family="ui-sans-serif, system-ui, sans-serif">Async</text>
+  <text x="278" y="184" text-anchor="middle" font-size="10" fill="#0f766e" font-family="ui-sans-serif, system-ui, sans-serif">Chunk</text>
+  <polygon points="296,182 312,174 312,190" fill="#0f766e"/>
+
+  <rect x="320" y="84" width="248" height="196" rx="8" fill="#ecfdf5" stroke="#0f766e"/>
+  <text x="444" y="116" text-anchor="middle" font-size="13" font-weight="650" fill="#0f766e" font-family="ui-sans-serif, system-ui, sans-serif">Talker × 2</text>
+  <rect x="340" y="136" width="96" height="52" rx="6" fill="#d8f3ee" stroke="#0f766e"/>
+  <text x="388" y="158" text-anchor="middle" font-size="11" font-weight="650" fill="#0f766e" font-family="ui-sans-serif, system-ui, sans-serif">replica 0</text>
+  <text x="388" y="176" text-anchor="middle" font-size="10" fill="#5c5c5c" font-family="ui-sans-serif, system-ui, sans-serif">codec tokens</text>
+  <rect x="452" y="136" width="96" height="52" rx="6" fill="#d8f3ee" stroke="#0f766e"/>
+  <text x="500" y="158" text-anchor="middle" font-size="11" font-weight="650" fill="#0f766e" font-family="ui-sans-serif, system-ui, sans-serif">replica 1</text>
+  <text x="500" y="176" text-anchor="middle" font-size="10" fill="#5c5c5c" font-family="ui-sans-serif, system-ui, sans-serif">multi-frame decode</text>
+  <text x="444" y="220" text-anchor="middle" font-size="11" fill="#0f766e" font-family="ui-sans-serif, system-ui, sans-serif">Streaming bottleneck</text>
+  <text x="444" y="242" text-anchor="middle" font-size="11" fill="#5c5c5c" font-family="ui-sans-serif, system-ui, sans-serif">One replica can stall the session</text>
+
+  <polygon points="584,182 600,174 600,190" fill="#0f766e"/>
+  <text x="618" y="170" text-anchor="middle" font-size="10" fill="#0f766e" font-family="ui-sans-serif, system-ui, sans-serif">Async</text>
+  <text x="618" y="184" text-anchor="middle" font-size="10" fill="#0f766e" font-family="ui-sans-serif, system-ui, sans-serif">Output</text>
+  <polygon points="636,182 652,174 652,190" fill="#0f766e"/>
+
+  <rect x="660" y="84" width="232" height="196" rx="8" fill="#fff7ed" stroke="#c2410c"/>
+  <text x="776" y="116" text-anchor="middle" font-size="13" font-weight="650" fill="#c2410c" font-family="ui-sans-serif, system-ui, sans-serif">Code2Wav × 2</text>
+  <rect x="680" y="136" width="88" height="52" rx="6" fill="#ffedd5" stroke="#c2410c"/>
+  <text x="724" y="158" text-anchor="middle" font-size="11" font-weight="650" fill="#c2410c" font-family="ui-sans-serif, system-ui, sans-serif">replica 0</text>
+  <text x="724" y="176" text-anchor="middle" font-size="10" fill="#5c5c5c" font-family="ui-sans-serif, system-ui, sans-serif">waveform</text>
+  <rect x="784" y="136" width="88" height="52" rx="6" fill="#ffedd5" stroke="#c2410c"/>
+  <text x="828" y="158" text-anchor="middle" font-size="11" font-weight="650" fill="#c2410c" font-family="ui-sans-serif, system-ui, sans-serif">replica 1</text>
+  <text x="828" y="176" text-anchor="middle" font-size="10" fill="#5c5c5c" font-family="ui-sans-serif, system-ui, sans-serif">batch / Graph</text>
+  <text x="776" y="220" text-anchor="middle" font-size="11" fill="#c2410c" font-family="ui-sans-serif, system-ui, sans-serif">First packet the user hears</text>
+  <text x="776" y="242" text-anchor="middle" font-size="11" fill="#5c5c5c" font-family="ui-sans-serif, system-ui, sans-serif">Waits on the slowest handoff</text>
+
+  <rect x="28" y="300" width="864" height="72" rx="8" fill="#fff" stroke="#d6d3d1"/>
+  <text x="460" y="332" text-anchor="middle" font-size="13" font-weight="650" fill="#1a1a1a" font-family="ui-sans-serif, system-ui, sans-serif">CUDA Graph is still required, but a graph is inside a stage</text>
+  <text x="460" y="354" text-anchor="middle" font-size="12" fill="#5c5c5c" font-family="ui-sans-serif, system-ui, sans-serif">The battlefield moved to queues between stages plus session scheduling. Same sentence as PD disaggregation, with Thinker / Talker / Code2Wav as the stage names.</text>
+</svg>

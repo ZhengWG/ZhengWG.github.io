@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 430" role="img" aria-labelledby="title desc">
+  <title id="title">视觉流增量 Prefill：帧预热进 KV，查询只补未命中后缀</title>
+  <desc id="desc">video.frame 写入会话窗口并后台 warmup prefill；video.query 走 APC，只计算未命中后缀。</desc>
+  <rect width="920" height="430" fill="#f7f6f3"/>
+  <text x="28" y="36" font-size="18" font-weight="700" fill="#1a1a1a" font-family="ui-sans-serif, system-ui, sans-serif">视觉流是增量 KV，不是每帧 Prefill</text>
+  <text x="28" y="56" font-size="12" fill="#5c5c5c" font-family="ui-sans-serif, system-ui, sans-serif">屏幕一直在变。每来一张图就完整视觉 prefill 一遍，延迟预算会被算力打穿。</text>
+
+  <rect x="28" y="80" width="864" height="150" rx="8" fill="#fff" stroke="#d6d3d1"/>
+  <text x="44" y="106" font-size="12" font-weight="650" fill="#1a1a1a" font-family="ui-sans-serif, system-ui, sans-serif">上半场 · 帧进来就预热</text>
+  <rect x="44" y="126" width="150" height="72" rx="6" fill="#eef2ff" stroke="#534ab7"/>
+  <text x="119" y="156" text-anchor="middle" font-size="12" font-weight="650" fill="#534ab7" font-family="ui-sans-serif, system-ui, sans-serif">video.frame</text>
+  <text x="119" y="176" text-anchor="middle" font-size="11" fill="#5c5c5c" font-family="ui-sans-serif, system-ui, sans-serif">桌面一直在滑</text>
+  <polygon points="210,162 222,156 222,168" fill="#a8a29e"/>
+  <rect x="230" y="126" width="170" height="72" rx="6" fill="#fff" stroke="#d6d3d1"/>
+  <text x="315" y="156" text-anchor="middle" font-size="12" font-weight="650" fill="#1a1a1a" font-family="ui-sans-serif, system-ui, sans-serif">会话帧窗口</text>
+  <text x="315" y="176" text-anchor="middle" font-size="11" fill="#5c5c5c" font-family="ui-sans-serif, system-ui, sans-serif">满了裁最旧一半</text>
+  <polygon points="416,162 428,156 428,168" fill="#a8a29e"/>
+  <rect x="436" y="126" width="200" height="72" rx="6" fill="#ecfdf5" stroke="#0f766e"/>
+  <text x="536" y="156" text-anchor="middle" font-size="12" font-weight="650" fill="#0f766e" font-family="ui-sans-serif, system-ui, sans-serif">后台 Prefill</text>
+  <text x="536" y="176" text-anchor="middle" font-size="11" fill="#0f766e" font-family="ui-sans-serif, system-ui, sans-serif">max_tokens = 1 · warmup</text>
+  <polygon points="652,162 664,156 664,168" fill="#a8a29e"/>
+  <rect x="672" y="126" width="196" height="72" rx="6" fill="#d8f3ee" stroke="#0f766e"/>
+  <text x="770" y="156" text-anchor="middle" font-size="12" font-weight="650" fill="#0f766e" font-family="ui-sans-serif, system-ui, sans-serif">设备端 KV 块池</text>
+  <text x="770" y="176" text-anchor="middle" font-size="11" fill="#5c5c5c" font-family="ui-sans-serif, system-ui, sans-serif">LRU 回收无引用块</text>
+
+  <rect x="28" y="248" width="864" height="150" rx="8" fill="#ecfdf5" stroke="#0f766e"/>
+  <text x="44" y="274" font-size="12" font-weight="650" fill="#0f766e" font-family="ui-sans-serif, system-ui, sans-serif">下半场 · 查询只补尾巴</text>
+  <rect x="44" y="294" width="150" height="72" rx="6" fill="#fff" stroke="#0f766e"/>
+  <text x="119" y="324" text-anchor="middle" font-size="12" font-weight="650" fill="#0f766e" font-family="ui-sans-serif, system-ui, sans-serif">video.query</text>
+  <text x="119" y="344" text-anchor="middle" font-size="11" fill="#5c5c5c" font-family="ui-sans-serif, system-ui, sans-serif">用户开口 / 动作</text>
+  <polygon points="210,330 222,324 222,336" fill="#0f766e"/>
+  <rect x="230" y="294" width="170" height="72" rx="6" fill="#fff" stroke="#0f766e"/>
+  <text x="315" y="324" text-anchor="middle" font-size="12" font-weight="650" fill="#1a1a1a" font-family="ui-sans-serif, system-ui, sans-serif">快照窗口</text>
+  <text x="315" y="344" text-anchor="middle" font-size="11" fill="#5c5c5c" font-family="ui-sans-serif, system-ui, sans-serif">当前要问的那几帧</text>
+  <polygon points="416,330 428,324 428,336" fill="#0f766e"/>
+  <rect x="436" y="294" width="200" height="72" rx="6" fill="#d8f3ee" stroke="#0f766e"/>
+  <text x="536" y="324" text-anchor="middle" font-size="12" font-weight="650" fill="#0f766e" font-family="ui-sans-serif, system-ui, sans-serif">APC 查找</text>
+  <text x="536" y="344" text-anchor="middle" font-size="11" fill="#5c5c5c" font-family="ui-sans-serif, system-ui, sans-serif">命中前后帧重叠</text>
+  <polygon points="652,330 664,324 664,336" fill="#0f766e"/>
+  <rect x="672" y="294" width="196" height="72" rx="6" fill="#eef2ff" stroke="#534ab7"/>
+  <text x="770" y="324" text-anchor="middle" font-size="12" font-weight="650" fill="#534ab7" font-family="ui-sans-serif, system-ui, sans-serif">只补未命中后缀</text>
+  <text x="770" y="344" text-anchor="middle" font-size="11" fill="#5c5c5c" font-family="ui-sans-serif, system-ui, sans-serif">TTFT p50 162 → 34.7 ms</text>
+</svg>

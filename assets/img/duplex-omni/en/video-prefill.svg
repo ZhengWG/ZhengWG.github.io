@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 430" role="img" aria-labelledby="title desc">
+  <title id="title">Incremental visual prefill: warmup frames into KV, queries compute only the miss suffix</title>
+  <desc id="desc">video.frame writes a session window and warms KV in the background; video.query goes through APC and computes only the miss suffix.</desc>
+  <rect width="920" height="430" fill="#f7f6f3"/>
+  <text x="28" y="36" font-size="18" font-weight="700" fill="#1a1a1a" font-family="ui-sans-serif, system-ui, sans-serif">A visual stream is incremental KV, not per-frame prefill</text>
+  <text x="28" y="56" font-size="12" fill="#5c5c5c" font-family="ui-sans-serif, system-ui, sans-serif">The screen never sits still. A full visual prefill on every frame blows the latency budget.</text>
+
+  <rect x="28" y="80" width="864" height="150" rx="8" fill="#fff" stroke="#d6d3d1"/>
+  <text x="44" y="106" font-size="12" font-weight="650" fill="#1a1a1a" font-family="ui-sans-serif, system-ui, sans-serif">Warmup path · frames land before the question</text>
+  <rect x="44" y="126" width="150" height="72" rx="6" fill="#eef2ff" stroke="#534ab7"/>
+  <text x="119" y="156" text-anchor="middle" font-size="12" font-weight="650" fill="#534ab7" font-family="ui-sans-serif, system-ui, sans-serif">video.frame</text>
+  <text x="119" y="176" text-anchor="middle" font-size="11" fill="#5c5c5c" font-family="ui-sans-serif, system-ui, sans-serif">Desktop keeps sliding</text>
+  <polygon points="210,162 222,156 222,168" fill="#a8a29e"/>
+  <rect x="230" y="126" width="170" height="72" rx="6" fill="#fff" stroke="#d6d3d1"/>
+  <text x="315" y="156" text-anchor="middle" font-size="12" font-weight="650" fill="#1a1a1a" font-family="ui-sans-serif, system-ui, sans-serif">Session frame window</text>
+  <text x="315" y="176" text-anchor="middle" font-size="11" fill="#5c5c5c" font-family="ui-sans-serif, system-ui, sans-serif">Drop oldest half when full</text>
+  <polygon points="416,162 428,156 428,168" fill="#a8a29e"/>
+  <rect x="436" y="126" width="200" height="72" rx="6" fill="#ecfdf5" stroke="#0f766e"/>
+  <text x="536" y="156" text-anchor="middle" font-size="12" font-weight="650" fill="#0f766e" font-family="ui-sans-serif, system-ui, sans-serif">Background prefill</text>
+  <text x="536" y="176" text-anchor="middle" font-size="11" fill="#0f766e" font-family="ui-sans-serif, system-ui, sans-serif">max_tokens = 1 · warmup</text>
+  <polygon points="652,162 664,156 664,168" fill="#a8a29e"/>
+  <rect x="672" y="126" width="196" height="72" rx="6" fill="#d8f3ee" stroke="#0f766e"/>
+  <text x="770" y="156" text-anchor="middle" font-size="12" font-weight="650" fill="#0f766e" font-family="ui-sans-serif, system-ui, sans-serif">Device KV block pool</text>
+  <text x="770" y="176" text-anchor="middle" font-size="11" fill="#5c5c5c" font-family="ui-sans-serif, system-ui, sans-serif">LRU reclaims unused blocks</text>
+
+  <rect x="28" y="248" width="864" height="150" rx="8" fill="#ecfdf5" stroke="#0f766e"/>
+  <text x="44" y="274" font-size="12" font-weight="650" fill="#0f766e" font-family="ui-sans-serif, system-ui, sans-serif">Query path · compute only the tail</text>
+  <rect x="44" y="294" width="150" height="72" rx="6" fill="#fff" stroke="#0f766e"/>
+  <text x="119" y="324" text-anchor="middle" font-size="12" font-weight="650" fill="#0f766e" font-family="ui-sans-serif, system-ui, sans-serif">video.query</text>
+  <text x="119" y="344" text-anchor="middle" font-size="11" fill="#5c5c5c" font-family="ui-sans-serif, system-ui, sans-serif">Speech / an action</text>
+  <polygon points="210,330 222,324 222,336" fill="#0f766e"/>
+  <rect x="230" y="294" width="170" height="72" rx="6" fill="#fff" stroke="#0f766e"/>
+  <text x="315" y="324" text-anchor="middle" font-size="12" font-weight="650" fill="#1a1a1a" font-family="ui-sans-serif, system-ui, sans-serif">Snapshot window</text>
+  <text x="315" y="344" text-anchor="middle" font-size="11" fill="#5c5c5c" font-family="ui-sans-serif, system-ui, sans-serif">The frames this question needs</text>
+  <polygon points="416,330 428,324 428,336" fill="#0f766e"/>
+  <rect x="436" y="294" width="200" height="72" rx="6" fill="#d8f3ee" stroke="#0f766e"/>
+  <text x="536" y="324" text-anchor="middle" font-size="12" font-weight="650" fill="#0f766e" font-family="ui-sans-serif, system-ui, sans-serif">APC lookup</text>
+  <text x="536" y="344" text-anchor="middle" font-size="11" fill="#5c5c5c" font-family="ui-sans-serif, system-ui, sans-serif">Hit overlap across frames</text>
+  <polygon points="652,330 664,324 664,336" fill="#0f766e"/>
+  <rect x="672" y="294" width="196" height="72" rx="6" fill="#eef2ff" stroke="#534ab7"/>
+  <text x="770" y="324" text-anchor="middle" font-size="12" font-weight="650" fill="#534ab7" font-family="ui-sans-serif, system-ui, sans-serif">Miss suffix only</text>
+  <text x="770" y="344" text-anchor="middle" font-size="11" fill="#5c5c5c" font-family="ui-sans-serif, system-ui, sans-serif">TTFT p50 162 → 34.7 ms</text>
+</svg>

@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 420" role="img" aria-labelledby="title desc">
+  <title id="title">统一之前两套会话状态机，统一之后只剩一层权威</title>
+  <desc id="desc">左边 serving 和 engine 各持一份会话；改一次打断要对三条路径。右边 handler 只做传输，DuplexEngineSession 活在 runner 上。</desc>
+  <rect width="920" height="420" fill="#f7f6f3"/>
+  <text x="28" y="36" font-size="18" font-weight="700" fill="#1a1a1a" font-family="ui-sans-serif, system-ui, sans-serif">统一框架到底统一了什么</text>
+  <text x="28" y="56" font-size="12" fill="#5c5c5c" font-family="ui-sans-serif, system-ui, sans-serif">RFC #7181：会话只能有一个主人。两份状态机，改一次打断要对三次 fence。</text>
+
+  <rect x="28" y="80" width="420" height="308" rx="10" fill="#fff" stroke="#d6d3d1"/>
+  <text x="238" y="108" text-anchor="middle" font-size="13" font-weight="650" fill="#991b1b" font-family="ui-sans-serif, system-ui, sans-serif">以前 · 两套账</text>
+  <rect x="52" y="128" width="372" height="70" rx="6" fill="#fee2e2" stroke="#991b1b"/>
+  <text x="238" y="154" text-anchor="middle" font-size="12" font-weight="650" fill="#991b1b" font-family="ui-sans-serif, system-ui, sans-serif">Serving 状态机 #1</text>
+  <text x="238" y="174" text-anchor="middle" font-size="11" fill="#7f1d1d" font-family="ui-sans-serif, system-ui, sans-serif">handler 里跑 DuplexSession · 1900+ 行</text>
+  <rect x="52" y="214" width="372" height="70" rx="6" fill="#ffedd5" stroke="#c2410c"/>
+  <text x="238" y="240" text-anchor="middle" font-size="12" font-weight="650" fill="#c2410c" font-family="ui-sans-serif, system-ui, sans-serif">Engine 状态机 #2</text>
+  <text x="238" y="260" text-anchor="middle" font-size="11" fill="#9a3412" font-family="ui-sans-serif, system-ui, sans-serif">Orchestrator 再持一份 RuntimeState</text>
+  <text x="238" y="310" text-anchor="middle" font-size="12" fill="#5c5c5c" font-family="ui-sans-serif, system-ui, sans-serif">WebSocket · RPC · Orchestrator</text>
+  <text x="238" y="332" text-anchor="middle" font-size="12" fill="#991b1b" font-family="ui-sans-serif, system-ui, sans-serif">三条路径各自对 fence</text>
+  <text x="238" y="360" text-anchor="middle" font-size="11" fill="#5c5c5c" font-family="ui-sans-serif, system-ui, sans-serif">模型还要同时维护 extension + adapter</text>
+
+  <rect x="472" y="80" width="420" height="308" rx="10" fill="#ecfdf5" stroke="#0f766e"/>
+  <text x="682" y="108" text-anchor="middle" font-size="13" font-weight="650" fill="#0f766e" font-family="ui-sans-serif, system-ui, sans-serif">现在 · 一层权威</text>
+  <rect x="496" y="128" width="372" height="52" rx="6" fill="#eef2ff" stroke="#534ab7"/>
+  <text x="682" y="150" text-anchor="middle" font-size="12" font-weight="650" fill="#534ab7" font-family="ui-sans-serif, system-ui, sans-serif">Transport · handler 只做传输</text>
+  <text x="682" y="168" text-anchor="middle" font-size="11" fill="#4338ca" font-family="ui-sans-serif, system-ui, sans-serif">socket · 编解码 · resume / replay</text>
+  <rect x="496" y="196" width="372" height="88" rx="6" fill="#d8f3ee" stroke="#0f766e"/>
+  <text x="682" y="226" text-anchor="middle" font-size="12" font-weight="650" fill="#0f766e" font-family="ui-sans-serif, system-ui, sans-serif">DuplexEngineSession × 1</text>
+  <text x="682" y="246" text-anchor="middle" font-size="11" fill="#0f766e" font-family="ui-sans-serif, system-ui, sans-serif">只被 SessionRunner 持有</text>
+  <text x="682" y="266" text-anchor="middle" font-size="11" fill="#5c5c5c" font-family="ui-sans-serif, system-ui, sans-serif">Command 进 · Event 出 · 按轮栈零 duplex 词</text>
+  <rect x="496" y="300" width="372" height="52" rx="6" fill="#fff" stroke="#0f766e"/>
+  <text x="682" y="322" text-anchor="middle" font-size="12" font-weight="650" fill="#1a1a1a" font-family="ui-sans-serif, system-ui, sans-serif">一个 DuplexModelPlugin / 模型</text>
+  <text x="682" y="340" text-anchor="middle" font-size="11" fill="#5c5c5c" font-family="ui-sans-serif, system-ui, sans-serif">Native LISTEN/SPEAK 或 Turn-based VAD</text>
+</svg>
