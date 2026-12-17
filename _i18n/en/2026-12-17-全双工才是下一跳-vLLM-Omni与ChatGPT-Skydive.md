@@ -1,16 +1,16 @@
 ---
 title: "Full duplex is the next hop: vLLM-Omni's unified session stack, read through ChatGPT Skydive"
-description: "ChatGPT Skydive turns interaction from request-response into a continuously shared context. This note walks vLLM-Omni's unified full-duplex framework: one session authority, two execution modes, and three production problems — playback-calibrated interruption, cancellable async work, and incremental visual prefill."
+description: "ChatGPT Skydive turns interaction from request-response into a continuously shared context. I co-authored the vLLM-Omni duplex post and gave the Ascend talk on the same stack. This note walks the session framework, two execution modes, and three production problems: playback-calibrated interruption, cancellable async work, and incremental visual prefill."
 card_title: "Full duplex, Skydive, and vLLM-Omni sessions"
 ---
 
 On 14 December OpenAI shipped [ChatGPT Skydive](https://openai.com/index/meet-skydive/): you talk at a Mac, the model watches a live feed of your screen, and it can start clicking while you are still speaking. You change direction mid-flight; so does it. The engineering claim in the post is blunt. Computer use is no longer a screenshot → infer → screenshot loop. The desktop is a continuous video stream, speech is a continuous audio-token stream, and both go into one realtime inference stack.
 
-Two days earlier, the vLLM blog merged [Full-Duplex Conversations with vLLM-Omni](https://vllm.ai/blog/vllm-omni-unified-duplex) ([PR #363](https://github.com/vllm-project/vllm-project.github.io/pull/363)). On 12 December, at the Ascend software open-source conference, I used the same stack to talk through [Realtime Omni in production](https://github.com/InferMatrixLab/infermatrix-marketing/blob/main/vllm_omni/slides/20261212%20%E6%98%87%E8%85%BE%E8%BD%AF%E4%BB%B6%E5%BC%80%E6%BA%90%E5%A4%A7%E4%BC%9A/01%20%E9%AB%98%E6%80%A7%E8%83%BD%20Realtime%20Omni%20Serving%EF%BC%9A%E7%94%9F%E4%BA%A7%E5%AE%9E%E8%B7%B5_%E6%9C%80%E7%BB%88%E7%A8%BF.pptx). The product launch and the open serving write-up landing in the same week is not an accident. Both are about the same clock.
+The same week I had two write-ups pointing at the same problem. On 12 December, at the Ascend software open-source conference, I talked through [Realtime Omni in production](https://github.com/InferMatrixLab/infermatrix-marketing/blob/main/vllm_omni/slides/20261212%20%E6%98%87%E8%85%BE%E8%BD%AF%E4%BB%B6%E5%BC%80%E6%BA%90%E5%A4%A7%E4%BC%9A/01%20%E9%AB%98%E6%80%A7%E8%83%BD%20Realtime%20Omni%20Serving%EF%BC%9A%E7%94%9F%E4%BA%A7%E5%AE%9E%E8%B7%B5_%E6%9C%80%E7%BB%88%E7%A8%BF.pptx). Shortly after, the vLLM post I co-authored, [Full-Duplex Conversations with vLLM-Omni](https://vllm.ai/blog/vllm-omni-unified-duplex), landed on the main site ([PR #363](https://github.com/vllm-project/vllm-project.github.io/pull/363)). The product launch and the serving write-up hitting the same week is not an accident. Both are about the same clock.
 
-Skydive is not interesting because “AI can move a mouse”. It is interesting because interaction moved from **request-response** to **a continuously shared context**. On the open-source side, the substrate for that is not another Chat Completions wrapper. It is a full-duplex framework whose only authority is the session.
+Skydive is not interesting because “AI can move a mouse”. It is interesting because interaction moved from **request-response** to **a continuously shared context**. On the open-source side, the substrate for that is not another Chat Completions wrapper. It is a full-duplex framework whose only authority is the session — [RFC #7181](https://github.com/vllm-project/vllm-omni/issues/7181), which is also the spine of my conference talk.
 
-This note does not retell the official quickstart or the per-model walkthroughs. It stays on three points:
+This note does not retell the blog quickstart or the per-model walkthroughs. It stays on three points:
 
 ```
 ① What the unified full-duplex framework actually unified (RFC #7181)
@@ -18,7 +18,7 @@ This note does not retell the official quickstart or the per-model walkthroughs.
 ③ The three production problems that show up after a demo: playback-calibrated barge-in, cancellable async work, incremental visual prefill
 ```
 
-Numbers are from public sources: the MiniCPM path from the [vLLM post](https://vllm.ai/blog/vllm-omni-unified-duplex), the Qwen3-Omni chat-serving ablations and the video-stream prefill from the conference slides. I am not projecting closed-source internals onto the open stack.
+The MiniCPM numbers are from the H100 Seed-TTS nightly in the post we wrote. The Qwen3-Omni chat-serving ablations and the video-stream prefill are from my conference slides. I am not projecting closed-source internals onto the open stack.
 
 ## Skydive changed the clock, not the mouse API
 
@@ -39,7 +39,7 @@ Full duplex first means: **one long-lived session, both directions open.** Wheth
 
 ## Production duplex is three problems on top of a demo
 
-The official post uses a camera correction as the through-line: the assistant is describing a plane, you say you meant the bird on the left. That is enough to show three clocks. The conference talk used a messier call — rescheduling an appointment — where three kinds of concurrency sit on one session:
+In the post we used a camera correction as the through-line: the assistant is describing a plane, you say you meant the bird on the left. That is enough to show three clocks. In the conference talk I used a messier call — rescheduling an appointment — where three kinds of concurrency sit on one session:
 
 1. **Who is being addressed.** The TV answers “okay” for the user. Was that the user, or the room? If it was the user, were they answering the assistant or someone in the house? A reschedule also needs an explicit confirmation of the new date.
 2. **Turn taking.** “I’d like to change it to…” trails off. While the assistant is recapping, the user cuts in: “No, Saturday.” Should a mid-sentence pause start a reply? How does the already-played “Friday” get into the next turn’s history?
@@ -82,7 +82,7 @@ The public surface collapses to `WS /v1/realtime?duplex=1` (`/v1/duplex` is an a
 
 <p align="center"><em>Figure 2. One session authority, two execution modes. Native LISTEN/SPEAK and turn-based VAD commit differ in DuplexModelPlugin, not in the serving stack.</em></p>
 
-The split I care about: **interface, interaction mode, and model execution are three layers, not one.** The official interaction figure already draws this. “Full duplex” is often heard as “the model talks and listens at once”. That is only one execution mode on the top layer. What the framework actually sells is the middle layer: whether or not the model yields on its own, the client can keep pushing microphone and camera audio while the assistant is still speaking.
+The split I care about: **interface, interaction mode, and model execution are three layers, not one.** The interaction figure in the post already draws this. “Full duplex” is often heard as “the model talks and listens at once”. That is only one execution mode on the top layer. What the framework actually sells is the middle layer: whether or not the model yields on its own, the client can keep pushing microphone and camera audio while the assistant is still speaking.
 
 | Layer | Owns | Does not own |
 | --- | --- | --- |
@@ -119,7 +119,7 @@ VAD also has to sit in the right layer. Server VAD scores acoustic activity, not
 
 Cancel is not the hard part. The hard part is what the assistant is treated as having “said” in the next prompt.
 
-The browser may already have seconds of audio queued. After the model yields or the server cancels, what the user heard and the token the GPU stopped on usually disagree. MiniCPM’s `response.listen` updates the listening state and **does not clear the playback queue** — a sentence the official post added after a review comment of mine. Stopping playback is a client action. If the server treats “the model went quiet” as “the user heard nothing”, the next turn will condition on assistant text the user never heard.
+The browser may already have seconds of audio queued. After the model yields or the server cancels, what the user heard and the token the GPU stopped on usually disagree. MiniCPM’s `response.listen` updates the listening state and **does not clear the playback queue** — that sentence is one I added in the blog PR. Stopping playback is a client action. If the server treats “the model went quiet” as “the user heard nothing”, the next turn will condition on assistant text the user never heard.
 
 The turn-based path depends even more on that receipt. Qwen’s web client clears the queue on `input_audio_buffer.speech_started`; the server cancels any generation still in flight. Default `ack_only`: a fully played reply keeps its text, a partially played one keeps an empty assistant turn. Finer prefixes can be estimated from token rate, or aligned with an external ASR, then written back by `response_id`.
 
@@ -142,7 +142,7 @@ Return    the result re-enters the originating session; the frontend decides whe
 Revoke    still-Queued/Running A is cancelled; a late result for A is dropped
 ```
 
-vLLM-Omni already supports “the model delegates, the result returns to the same session”. Applications still wire tools or agents; a full dispatch and delivery tracker is a Harness you hang off the side (the conference slide credits the Venus Realtime Frontend + Harness diagram). The invariant that belongs in the framework is:
+vLLM-Omni already supports “the model delegates, the result returns to the same session”. Applications still wire tools or agents; a full dispatch and delivery tracker is a Harness you hang off the side (in the slides I used the Venus Realtime Frontend + Harness diagram from Ant Group and Tsinghua). The invariant that belongs in the framework is:
 
 - Input keeps flowing while the tool runs. A session must not collapse to half-duplex because of one HTTP tool call.
 - Results match calls; duplicate or late `function_call_output` is rejected.
@@ -152,7 +152,7 @@ If Skydive still clicks the old menu after you change your mind, this path is br
 
 ## Production problem 3: a visual stream is incremental KV, not per-frame prefill
 
-Skydive turns the whole desktop into a live video feed. If serving runs a full visual prefill on every frame, the latency budget for live collaboration dies on compute. The official post credits the live-video incremental prefill I added in vLLM-Omni. The block-cache path compresses to:
+Skydive turns the whole desktop into a live video feed. If serving runs a full visual prefill on every frame, the latency budget for live collaboration dies on compute. Live-video incremental prefill is the path I added in vLLM-Omni; we wrote it into the post. The block-cache path compresses to:
 
 ```mermaid
 flowchart LR
@@ -165,9 +165,9 @@ flowchart LR
   APC --> D["compute only the miss suffix"]
 ```
 
-Public A/B (two GPUs, one session, eight frames per query, six rounds, window not yet full): Thinker text TTFT p50 fell from 162.0 ms to 34.7 ms (APC off → APC + warmup). When the window fills, the oldest half is dropped and warmup restarts from the new prefix; unreferenced KV blocks are reclaimed LRU.
+The public A/B in my slides (two GPUs, one session, eight frames per query, six rounds, window not yet full): Thinker text TTFT p50 fell from 162.0 ms to 34.7 ms (APC off → APC + warmup). When the window fills, the oldest half is dropped and warmup restarts from the new prefix; unreferenced KV blocks are reclaimed LRU.
 
-This is the same economics as text prefix cache, on a different clock. Text APC eats a shared prefix across requests. A video stream eats **overlap between successive frames in one session**. On Qwen3-Omni Thinker, turning Stage 0 APC on moved text-request throughput from 19.44 to about 34.3 req/s (two GPUs, concurrency 64, 49.4% prefix hit rate). On a hit, the Thinker computes only the miss suffix, then `materialize`s into the Talker. A multi-stage pipeline adds a second coverage question: a KV hit is not enough if hidden / mm fields the downstream stage needs are missing. That coverage gap is what the prefix-cache follow-up RFC keeps tripping over.
+This is the same economics as text prefix cache, on a different clock. Text APC eats a shared prefix across requests. A video stream eats **overlap between successive frames in one session**. On Qwen3-Omni Thinker, turning Stage 0 APC on moved text-request throughput from 19.44 to about 34.3 req/s (two GPUs, concurrency 64, 49.4% prefix hit rate). On a hit, the Thinker computes only the miss suffix, then `materialize`s into the Talker. A multi-stage pipeline adds a second coverage question: a KV hit is not enough if hidden / mm fields the downstream stage needs are missing. That coverage gap is what I keep tripping over in the prefix-cache follow-up RFC.
 
 For a Skydive-like load — the screen always moving, actions already in flight — there is no realtime without an incremental visual window. You are just running the screenshot loop more often.
 
@@ -175,9 +175,9 @@ For a Skydive-like load — the screen always moving, actions already in flight 
 
 Full duplex rewrites the latency budget from “one decode step” to “first audio packet after the user starts speaking, while new input can still be consumed”. The optimizations therefore sit on stage boundaries, not on one more GEMM.
 
-MiniCPM-o 4.5’s speech path (official H100 Seed-TTS nightly, decoupled from the pauses of a live conversation): mean audio RTF fell from 0.341 to 0.065 at concurrency 1, and from 1.540 to 0.150 at 8; mean time to first audio at 8 went from 4.14 s to 324 ms. Unpacked, that is several independent changes stacked: paged KV + CUDA Graph on the Thinker’s audio encoder, multi-frame Talker steps, Code2Wav DiT fusion / whole-solver graphs / cross-voice batching / Euler steps cut from 10 to 5. Multi-frame steps help at low concurrency and starve the scheduler at high concurrency — eight frames versus one, in a paired test, was −29.6% RTF at one request and +6.0% at 16. That inversion is normal for duplex: sessions are long-lived, batch shapes flip with listen/speak, and there is no knob that is always faster.
+MiniCPM-o 4.5’s speech path (the H100 Seed-TTS nightly in the post, decoupled from the pauses of a live conversation): mean audio RTF fell from 0.341 to 0.065 at concurrency 1, and from 1.540 to 0.150 at 8; mean time to first audio at 8 went from 4.14 s to 324 ms. Unpacked, that is several independent changes stacked: paged KV + CUDA Graph on the Thinker’s audio encoder, multi-frame Talker steps, Code2Wav DiT fusion / whole-solver graphs / cross-voice batching / Euler steps cut from 10 to 5. Multi-frame steps help at low concurrency and starve the scheduler at high concurrency — eight frames versus one, in a paired test, was −29.6% RTF at one request and +6.0% at 16. That inversion is normal for duplex: sessions are long-lived, batch shapes flip with listen/speak, and there is no knob that is always faster.
 
-The Qwen3-Omni-30B-A3B chat-serving ablation (English Seed-TTS, 640 requests, five warmups, three GPUs, concurrency 64) shows the leverage of stage replicas more directly:
+The Qwen3-Omni-30B-A3B chat-serving ablation (English Seed-TTS, 640 requests, five warmups, three GPUs, concurrency 64) shows the leverage of stage replicas more directly. This set is from my slides:
 
 | | Batch baseline | + Graph / Async Chunk / Async Output / Stage Replicas |
 | --- | --- | --- |
@@ -211,7 +211,7 @@ Desktop control, the safety stack, and overlay rendering are product. What to al
 
 ## Four things still missing
 
-The conference talk closed on four evolutions. I have not changed my mind:
+I closed the conference talk on four evolutions. I have not changed my mind:
 
 | Direction | What is missing | How I would accept it |
 | --- | --- | --- |
@@ -220,7 +220,7 @@ The conference talk closed on four evolutions. I have not changed my mind:
 | Controllable parallel work | Tracking, revision, and cancel during a conversation | Stale-result misuse, premature success announcements |
 | Long sessions and recovery | Playback history, context budget, reconnect | Recovery rate, duplicate playback / event replay |
 
-Two more items already sit in the official Next steps and are worth watching on their own: context compression on native models (keep tool results while compressing), and history policy after an interruption. A long-session test should not only ask whether the WebSocket can resume. It should ask whether, after compression, the model still remembers the pig on the charging case from three minutes ago — that is what the official MiniCPM demo is already examining, and it is not yet a stable benchmark.
+Two more items already sit in the post’s Next steps and are worth watching on their own: context compression on native models (keep tool results while compressing), and history policy after an interruption. A long-session test should not only ask whether the WebSocket can resume. It should ask whether, after compression, the model still remembers the pig on the charging case from three minutes ago — that is what the MiniCPM demo in the post is already examining, and it is not yet a stable benchmark.
 
 Response timing under multiple speakers and concurrent sessions is the Realtime SLO, not mean Seed-TTS RTF. RTF < 1 only says the speech stage can keep up with playback. Whether you can stop within 200 ms of a barge-in, and whether the next sentence uses the right history, is the line that decides if a product can ship.
 

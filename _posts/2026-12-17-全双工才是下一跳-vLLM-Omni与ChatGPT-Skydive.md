@@ -6,16 +6,16 @@ categories: [工程篇]
 tags: [LLM, AI-Infra, 多模态, vLLM-Omni, Realtime]
 mathjax: true
 mermaid: true
-description: "ChatGPT Skydive 把交互从请求-响应改成了持续共享上下文。本文顺着 vLLM-Omni 的统一全双工框架，讲会话权威、两种执行模式，以及打断校准、异步任务作废和视觉流增量 Prefill 这三件生产题。"
+description: "ChatGPT Skydive 把交互从请求-响应改成了持续共享上下文。我参与写了 vLLM-Omni 全双工博文，也在昇腾大会讲过同一套栈。这篇顺着会话框架，写两种执行模式，以及打断校准、异步任务作废和视觉流增量 Prefill。"
 ---
 
-OpenAI 在 12 月 14 日发了 [ChatGPT Skydive](https://openai.com/index/meet-skydive/)：对着 Mac 说话，模型看着你的屏幕直播，可以在你还没说完时就开始点、打、滚；你随时改口，它改方向。官方自己把关键路径写得很直白——不再是「截图 → 推理 → 再截图」的 Computer Use 环，而是把桌面做成持续视频流、把语音做成持续音频 token，送进同一条实时推理栈。
+OpenAI 12 月 14 日发了 [ChatGPT Skydive](https://openai.com/index/meet-skydive/)：对着 Mac 说话，模型看着你的屏幕直播，可以在你还没说完时就开始点、打、滚；你随时改口，它改方向。官方把关键路径写得很直白——不再是「截图 → 推理 → 再截图」的 Computer Use 环，而是把桌面做成持续视频流、把语音做成持续音频 token，送进同一条实时推理栈。
 
-两天前，vLLM 博客合并了 [Full-Duplex Conversations with vLLM-Omni](https://vllm.ai/blog/vllm-omni-unified-duplex)（[PR #363](https://github.com/vllm-project/vllm-project.github.io/pull/363)）。12 月 12 日昇腾软件开源大会上，我也用同一套栈讲过 [Realtime Omni 的生产实践](https://github.com/InferMatrixLab/infermatrix-marketing/blob/main/vllm_omni/slides/20261212%20%E6%98%87%E8%85%BE%E8%BD%AF%E4%BB%B6%E5%BC%80%E6%BA%90%E5%A4%A7%E4%BC%9A/01%20%E9%AB%98%E6%80%A7%E8%83%BD%20Realtime%20Omni%20Serving%EF%BC%9A%E7%94%9F%E4%BA%A7%E5%AE%9E%E8%B7%B5_%E6%9C%80%E7%BB%88%E7%A8%BF.pptx)。产品热度和开源 serving 撞在同一周，并不巧合：两边解的是同一类时钟问题。
+同一周我这边有两份材料对着这件事。12 月 12 日昇腾软件开源大会，我讲了 [Realtime Omni 的生产实践](https://github.com/InferMatrixLab/infermatrix-marketing/blob/main/vllm_omni/slides/20261212%20%E6%98%87%E8%85%BE%E8%BD%AF%E4%BB%B6%E5%BC%80%E6%BA%90%E5%A4%A7%E4%BC%9A/01%20%E9%AB%98%E6%80%A7%E8%83%BD%20Realtime%20Omni%20Serving%EF%BC%9A%E7%94%9F%E4%BA%A7%E5%AE%9E%E8%B7%B5_%E6%9C%80%E7%BB%88%E7%A8%BF.pptx)；随后我作为共同作者的 vLLM 博文 [Full-Duplex Conversations with vLLM-Omni](https://vllm.ai/blog/vllm-omni-unified-duplex) 也合进了主站（[PR #363](https://github.com/vllm-project/vllm-project.github.io/pull/363)）。产品热度和 serving 撞在同一周，并不巧合：两边解的是同一类时钟问题。
 
-Skydive 火的不是「AI 会点鼠标」。是交互从 **请求-响应** 换成了 **持续共享上下文**。开源侧，这件事的底座不是再包一层 Chat Completions，而是一条以会话为唯一权威的全双工框架。
+Skydive 火的不是「AI 会点鼠标」。是交互从 **请求-响应** 换成了 **持续共享上下文**。开源侧，这件事的底座不是再包一层 Chat Completions，而是一条以会话为唯一权威的全双工框架——[RFC #7181](https://github.com/vllm-project/vllm-omni/issues/7181) 那套，也是我大会稿的骨架。
 
-本文不复述官方博文的 quickstart 和逐模型细节，重点放三块：
+本文不复述博文的 quickstart 和逐模型细节，重点放三块：
 
 ```
 ① 统一全双工框架到底统一了什么（RFC #7181）
@@ -23,7 +23,7 @@ Skydive 火的不是「AI 会点鼠标」。是交互从 **请求-响应** 换�
 ③ 接入业务后真正难的三件事：打断后的历史校准、可作废的异步任务、视觉流增量 Prefill
 ```
 
-数字来自公开材料：MiniCPM 路径见 [vLLM 博文](https://vllm.ai/blog/vllm-omni-unified-duplex)，Qwen3-Omni 的 Chat Serving 消融和视频流 Prefill 见上述大会稿。不把闭源产品的内部实现安到开源栈上。
+MiniCPM 路径的数字是博文里的 H100 Seed-TTS 夜测；Qwen3-Omni 的 Chat Serving 消融和视频流 Prefill 是我大会稿里的。不把闭源产品的内部实现安到开源栈上。
 
 ## Skydive 换的是时钟，不是鼠标 API
 
@@ -44,7 +44,7 @@ Chat Completions 做不到这些，不是因为 `stream: true` 不够快。`POST
 
 ## 生产里的全双工，比 Demo 多三件事
 
-官方博文用摄像头纠正当主线：助手在讲飞机，你说「我指的是左边那只鸟」。这能讲清三种时钟。我在大会上用的是更脏的场景——一次预约改期通话。三种并发叠在同一条会话里：
+博文里我们用摄像头纠正当主线：助手在讲飞机，你说「我指的是左边那只鸟」。这能讲清三种时钟。我在大会上用的是更脏的场景——一次预约改期通话。三种并发叠在同一条会话里：
 
 1. **指令归属。** 电视替用户答了声「好」。这句是用户说的，还是环境声？如果是用户，是在答助手，还是在应家人？涉及改约，还要拿到用户对具体日期的确认。
 2. **话轮控制。** 「我想改到……」停了一下。助手复述时，用户又说「不对，是周六」。句中停顿要不要接话？已经播出去的「周五」怎么写进下一轮历史？
@@ -87,7 +87,7 @@ Demo 只需要 barge-in。生产需要：谁在说、说到哪了、后台那件
 
 <p align="center"><em>图 2. 一层会话权威，两种执行模式。Native 的 LISTEN/SPEAK 和 Turn-based 的 VAD commit，都是 DuplexModelPlugin 的差异，不是两套服务。</em></p>
 
-这张图里我最在意的分层是：**接口、交互模式、模型执行，是三层，不是一层。** 官方博文的交互图把这件事画出来了。很多人把「全双工」理解成「模型边听边说」。那只是最上面那一层里的一种执行。框架真正卖的是中间那一层：无论模型自己会不会让步，客户端都可以在助手还在出声时继续推麦克风和摄像头。
+这张图里我最在意的分层是：**接口、交互模式、模型执行，是三层，不是一层。** 博文里的交互图把这件事画出来了。很多人把「全双工」理解成「模型边听边说」。那只是最上面那一层里的一种执行。框架真正卖的是中间那一层：无论模型自己会不会让步，客户端都可以在助手还在出声时继续推麦克风和摄像头。
 
 | 层 | 负责什么 | 不负责什么 |
 | --- | --- | --- |
@@ -118,13 +118,13 @@ history ledger   下一轮 prompt 看见什么。打断、截断、工具结果�
 
 另加 lease（idle TTL、断线宽限、resume generation）和 `DuplexFence(session_id, epoch, turn_id)`。请求过期按 epoch，会话身份按 session id。这是 RFC 刻意丢掉 incarnation 计数器之后的简化：id 由服务端分配，引擎生命周期内不复用；不知道的 id 就是 `unknown_session`。
 
-VAD 也要放对层。Server VAD 判断的是声学活动，不是「这句话是不是说完了」，更不是「这句话是不是在对助手说」。Semantic VAD 只是在静音候选点上多一个完句分类器，未完就继续缓冲。官方实现里两者都要求 `interrupt_response=true`；native 自动应答会话直接拒绝 `semantic_vad`。这个限制是对的：native 模型自己在采样 LISTEN/SPEAK，再叠一个服务端完句分类器，两套话轮策略会打架。
+VAD 也要放对层。Server VAD 判断的是声学活动，不是「这句话是不是说完了」，更不是「这句话是不是在对助手说」。Semantic VAD 只是在静音候选点上多一个完句分类器，未完就继续缓冲。当前 runtime 里两者都要求 `interrupt_response=true`；native 自动应答会话直接拒绝 `semantic_vad`。这个限制是对的：native 模型自己在采样 LISTEN/SPEAK，再叠一个服务端完句分类器，两套话轮策略会打架。
 
 ## 生产题一：打断之后，校准的是已播历史
 
 cancel 并不难。难的是下一轮 prompt 里，助手到底「说过」什么。
 
-浏览器里已经排队了几秒音频。模型让步或服务端 cancel 之后，用户耳朵里听到的，和 GPU 上停住的 token，通常对不齐。MiniCPM 的 `response.listen` 只更新 listening 状态，**不清播放队列**——这是官方博文按我在 PR 里的评论补上的一句。停播是客户端动作；服务侧如果把「模型沉默」当成「用户没听到」，下一轮就会用一段用户根本没听见的助手文本当上下文。
+浏览器里已经排队了几秒音频。模型让步或服务端 cancel 之后，用户耳朵里听到的，和 GPU 上停住的 token，通常对不齐。MiniCPM 的 `response.listen` 只更新 listening 状态，**不清播放队列**——这句是我在博文 PR 里补上的。停播是客户端动作；服务侧如果把「模型沉默」当成「用户没听到」，下一轮就会用一段用户根本没听见的助手文本当上下文。
 
 Turn-based 路径更依赖这条回执。Qwen 的 web 客户端在 `input_audio_buffer.speech_started` 时清队列，服务端 cancel 仍在生成的回复。默认 `ack_only`：完整播完才保留全文，部分播报保留空助手话轮。需要更细的前缀时，按 token 速率估算，或用外部 ASR 对齐已播片段，再按 `response_id` 回写历史。
 
@@ -147,7 +147,7 @@ Return    结果回到发起会话；前台决定何时播
 作废      仍 Queued/Running 的 A 被取消；迟到的 A 结果丢弃
 ```
 
-vLLM-Omni 已经能做「模型发起委派，结果回到原会话」。应用要自己接入工具或 Agent；需要完整的分发和交付跟踪时，再挂一层 Harness（大会稿里 Venus / 蚂蚁与清华的 Realtime Frontend + Harness 图）。框架侧更关键的不变量是：
+vLLM-Omni 已经能做「模型发起委派，结果回到原会话」。应用要自己接入工具或 Agent；需要完整的分发和交付跟踪时，再挂一层 Harness（大会稿里我用的是 Venus / 蚂蚁与清华的 Realtime Frontend + Harness 图）。框架侧更关键的不变量是：
 
 - 输入在工具执行期间继续走。会话不能因为一次 HTTP 工具调用变成半双工。
 - 结果按 call 匹配，重复和迟到的 `function_call_output` 被拒绝。
@@ -157,7 +157,7 @@ Skydive 如果在你改口之后还去点旧菜单，就是这条链路断了：
 
 ## 生产题三：视觉流是增量 KV，不是每帧 Prefill
 
-Skydive 把整个桌面做成 live video feed。serving 如果对每一帧做一次完整视觉 prefill，实时协作的延迟预算会直接被算力打穿。官方博文把我在 vLLM-Omni 里做的 live video incremental prefill 记在致谢里，对应的块缓存路径可以收成：
+Skydive 把整个桌面做成 live video feed。serving 如果对每一帧做一次完整视觉 prefill，实时协作的延迟预算会直接被算力打穿。live video incremental prefill 是我在 vLLM-Omni 里做的，博文把这条路径写进去了。块缓存可以收成：
 
 ```mermaid
 flowchart LR
@@ -170,9 +170,9 @@ flowchart LR
   APC --> D["只补未命中后缀"]
 ```
 
-公开 A/B（2 卡、单会话、每查询 8 帧、6 轮、窗口未满）：Thinker 文本 TTFT p50 从 162.0 ms 降到 34.7 ms（APC 关闭 → APC + 预热）。窗口满时裁掉最旧一半、按新前缀再预热；KV 块按 LRU 回收无引用的块。
+大会稿里这组公开 A/B（2 卡、单会话、每查询 8 帧、6 轮、窗口未满）：Thinker 文本 TTFT p50 从 162.0 ms 降到 34.7 ms（APC 关闭 → APC + 预热）。窗口满时裁掉最旧一半、按新前缀再预热；KV 块按 LRU 回收无引用的块。
 
-这和文本 prefix cache 是同一套经济学，只是时钟不同。文本 APC 吃的是跨请求公共前缀；视频流吃的是**同一会话里前后帧的重叠**。Qwen3-Omni Thinker 上，Stage 0 APC 打开后，文本请求吞吐从 19.44 提到约 34.3 req/s（2 卡、64 并发、前缀命中率 49.4%）。命中时 Thinker 只算未命中后缀，再 `materialize` 给 Talker。多阶段流水线多了一层：KV 命中不等于下游 hidden / mm 字段也齐，缺了就不能把计算跳过去——这是 prefix cache 后续 RFC 里反复在卡的覆盖率问题。
+这和文本 prefix cache 是同一套经济学，只是时钟不同。文本 APC 吃的是跨请求公共前缀；视频流吃的是**同一会话里前后帧的重叠**。Qwen3-Omni Thinker 上，Stage 0 APC 打开后，文本请求吞吐从 19.44 提到约 34.3 req/s（2 卡、64 并发、前缀命中率 49.4%）。命中时 Thinker 只算未命中后缀，再 `materialize` 给 Talker。多阶段流水线多了一层：KV 命中不等于下游 hidden / mm 字段也齐，缺了就不能把计算跳过去——这是我在 prefix cache 后续 RFC 里反复在卡的覆盖率问题。
 
 对 Skydive 这类「屏幕一直在变、动作还在飞」的负载，没有增量视觉窗口，所谓实时只是把截图环跑得更勤。
 
@@ -180,9 +180,9 @@ flowchart LR
 
 全双工把延迟预算从「一个 decode step」改写成「用户开口到第一包音频，且说话过程中还能吃新输入」。优化因此长在阶段交界上，而不是再抠一个 GEMM。
 
-MiniCPM-o 4.5 的语音路径（官方 H100 Seed-TTS 夜测，与直播里的停顿解耦）：单请求平均音频 RTF 从 0.341 降到 0.065，8 并发从 1.540 降到 0.150；8 并发平均首包从 4.14 s 到 324 ms。拆开看，是几件独立的事叠起来：Thinker 音频编码器的 paged KV + CUDA Graph、Talker 一步多帧、Code2Wav 的 DiT fusion / 整 solver 图 / 跨音色组批 / Euler 步从 10 收到 5。一步多帧在低并发划算，高并发会把调度器饿死——8 帧 vs 1 帧，在另一组配对测试里，单请求 RTF −29.6%，16 并发反而 +6.0%。这种反转是 duplex 性能的常态：会话是长寿命的，batch 形状随听/说切换，没有一条「永远更快」的 knobs。
+MiniCPM-o 4.5 的语音路径（博文里的 H100 Seed-TTS 夜测，与直播里的停顿解耦）：单请求平均音频 RTF 从 0.341 降到 0.065，8 并发从 1.540 降到 0.150；8 并发平均首包从 4.14 s 到 324 ms。拆开看，是几件独立的事叠起来：Thinker 音频编码器的 paged KV + CUDA Graph、Talker 一步多帧、Code2Wav 的 DiT fusion / 整 solver 图 / 跨音色组批 / Euler 步从 10 收到 5。一步多帧在低并发划算，高并发会把调度器饿死——8 帧 vs 1 帧，在另一组配对测试里，单请求 RTF −29.6%，16 并发反而 +6.0%。这种反转是 duplex 性能的常态：会话是长寿命的，batch 形状随听/说切换，没有一条「永远更快」的 knobs。
 
-Qwen3-Omni-30B-A3B 的 Chat Serving 消融（英文 Seed-TTS，640 条，预热 5 次，3 卡，64 并发）更直接说明阶段副本的杠杆：
+Qwen3-Omni-30B-A3B 的 Chat Serving 消融（英文 Seed-TTS，640 条，预热 5 次，3 卡，64 并发）更直接说明阶段副本的杠杆，这组是我大会稿里的：
 
 | | Batch 基线 | + Graph / Async Chunk / Async Output / Stage Replicas |
 | --- | --- | --- |
@@ -216,7 +216,7 @@ Native 把「要不要接话」交给模型，延迟下限更低，也更难审�
 
 ## 还没做完的四件事
 
-大会稿收在四条演进上，我现在看法没变：
+大会稿我收在四条演进上，现在看法没变：
 
 | 方向 | 缺什么 | 建议怎么验收 |
 | --- | --- | --- |
@@ -225,7 +225,7 @@ Native 把「要不要接话」交给模型，延迟下限更低，也更难审�
 | 可控并行任务 | 对话中跟踪、改口、取消 | 旧结果误用率、提前报成功率 |
 | 长会话与恢复 | 播放历史、上下文预算、重连 | 恢复率、重复播放 / 事件重放 |
 
-另外两条已经写在官方 Next steps 里，值得单独盯：native 模型上的上下文压缩（压缩时保住 tool 结果），以及打断后的历史策略。长会话测试不该只看能否续上 WebSocket，而要看压缩之后模型还记不记得三分钟前那个充电盒上的小猪——官方 MiniCPM Demo 考的就是这个，只是还没有把它收成稳定基准。
+博文 Next steps 里还有两条，值得单独盯：native 模型上的上下文压缩（压缩时保住 tool 结果），以及打断后的历史策略。长会话测试不该只看能否续上 WebSocket，而要看压缩之后模型还记不记得三分钟前那个充电盒上的小猪——博文里 MiniCPM Demo 考的就是这个，只是还没有把它收成稳定基准。
 
 多说话人、多会话并发下的响应时机，才是 Realtime 的 SLO，不是 Seed-TTS 的平均 RTF。RTF < 1 只说明语音阶段跟得上播放；用户插话后 200 ms 内能不能停、停完下一句是不是用对了历史，才是产品能不能上线的线。
 
