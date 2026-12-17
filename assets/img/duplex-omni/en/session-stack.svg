@@ -1,50 +1,80 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 560" role="img" aria-labelledby="title desc">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 580" role="img" aria-labelledby="title desc">
   <title id="title">vLLM-Omni unified full duplex: one session, two executions</title>
   <desc id="desc">Transport, session authority, model plugin, and multi-stage inference are separate. Native and turn-based share one DuplexEngineSession.</desc>
-  <rect width="920" height="560" fill="#f7f6f3"/>
-  <text x="28" y="36" font-size="18" font-weight="700" fill="#1a1a1a" font-family="ui-sans-serif, system-ui, sans-serif">One session authority · two execution modes</text>
-  <text x="28" y="56" font-size="12" fill="#5c5c5c" font-family="ui-sans-serif, system-ui, sans-serif">RFC 7181: serving is transport only; session state lives in DuplexEngineSession inside the engine</text>
+  <defs>
+    <style>.t{font-family:ui-sans-serif,system-ui,sans-serif}</style>
+    <linearGradient id="paper" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fbfbf8"/><stop offset="1" stop-color="#f2f2ec"/>
+    </linearGradient>
+    <filter id="card" x="-2%" y="-4%" width="104%" height="110%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3.5" flood-color="#202622" flood-opacity="0.06"/>
+    </filter>
+    <marker id="arrD" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0 1.2 L9 5 L0 8.8 z" fill="#676d67"/>
+    </marker>
+  </defs>
+  <rect width="920" height="580" fill="url(#paper)"/>
+  <text class="t" x="32" y="34" font-size="18" font-weight="700" fill="#202622">One session authority · two execution modes</text>
+  <text class="t" x="32" y="54" font-size="12" fill="#676d67">RFC 7181: serving is transport only; session state lives in DuplexEngineSession inside the engine</text>
 
-  <rect x="28" y="78" width="420" height="70" rx="8" fill="#fff" stroke="#d6d3d1"/>
-  <rect x="460" y="78" width="432" height="70" rx="8" fill="#fff" stroke="#d6d3d1"/>
-  <text x="44" y="102" font-size="12" font-weight="650" fill="#1a1a1a" font-family="ui-sans-serif, system-ui, sans-serif">WebSocket clients</text>
-  <text x="44" y="122" font-size="11" fill="#5c5c5c" font-family="ui-sans-serif, system-ui, sans-serif">/v1/realtime?duplex=1  ·  alias /v1/duplex</text>
-  <text x="44" y="138" font-size="11" fill="#5c5c5c" font-family="ui-sans-serif, system-ui, sans-serif">OpenAI Realtime events + video / playback ACK / resume</text>
-  <text x="476" y="102" font-size="12" font-weight="650" fill="#1a1a1a" font-family="ui-sans-serif, system-ui, sans-serif">In-process Python</text>
-  <text x="476" y="122" font-size="11" fill="#5c5c5c" font-family="ui-sans-serif, system-ui, sans-serif">InlineDuplexClient → DuplexSessionHandle</text>
-  <text x="476" y="138" font-size="11" fill="#5c5c5c" font-family="ui-sans-serif, system-ui, sans-serif">submit(DuplexCommand) / events() → DuplexEvent</text>
+  <g filter="url(#card)">
+    <rect x="28" y="72" width="424" height="72" rx="12" fill="#fff" stroke="#e6e4de"/>
+  </g>
+  <g filter="url(#card)">
+    <rect x="468" y="72" width="424" height="72" rx="12" fill="#fff" stroke="#e6e4de"/>
+  </g>
+  <text class="t" x="44" y="96" font-size="12" font-weight="650" fill="#202622">WebSocket clients</text>
+  <text class="t" x="44" y="114" font-size="11" fill="#676d67">/v1/realtime?duplex=1  ·  alias /v1/duplex</text>
+  <text class="t" x="44" y="130" font-size="11" fill="#676d67">OpenAI Realtime events + video / playback ACK / resume</text>
+  <text class="t" x="484" y="96" font-size="12" font-weight="650" fill="#202622">In-process Python</text>
+  <text class="t" x="484" y="114" font-size="11" fill="#676d67">InlineDuplexClient → DuplexSessionHandle</text>
+  <text class="t" x="484" y="130" font-size="11" fill="#676d67">submit(DuplexCommand) / events() → DuplexEvent</text>
 
-  <rect x="28" y="164" width="864" height="56" rx="8" fill="#eef2ff" stroke="#534ab7"/>
-  <text x="44" y="188" font-size="12" font-weight="650" fill="#534ab7" font-family="ui-sans-serif, system-ui, sans-serif">Transport · OmniDuplexSessionHandler (thin)</text>
-  <text x="44" y="206" font-size="11" fill="#4338ca" font-family="ui-sans-serif, system-ui, sans-serif">Codec, attachment / resume token / replay journal. Holds no session state.</text>
+  <line x1="460" y1="144" x2="460" y2="162" stroke="#676d67" stroke-width="1.4" marker-end="url(#arrD)"/>
 
-  <rect x="28" y="236" width="864" height="168" rx="8" fill="#ecfdf5" stroke="#0f766e"/>
-  <text x="44" y="260" font-size="12" font-weight="650" fill="#0f766e" font-family="ui-sans-serif, system-ui, sans-serif">Engine · the only session authority</text>
-  <rect x="44" y="276" width="250" height="108" rx="6" fill="#fff" stroke="#99f6e4"/>
-  <text x="56" y="298" font-size="12" font-weight="650" fill="#1a1a1a" font-family="ui-sans-serif, system-ui, sans-serif">DuplexSessionManager</text>
-  <text x="56" y="318" font-size="11" fill="#5c5c5c" font-family="ui-sans-serif, system-ui, sans-serif">Admission · backpressure · lease reaper</text>
-  <text x="56" y="336" font-size="11" fill="#5c5c5c" font-family="ui-sans-serif, system-ui, sans-serif">open / close / resume / dispatch</text>
-  <text x="56" y="354" font-size="11" fill="#5c5c5c" font-family="ui-sans-serif, system-ui, sans-serif">replica_policy: least_sessions</text>
-  <rect x="310" y="276" width="280" height="108" rx="6" fill="#fff" stroke="#99f6e4"/>
-  <text x="322" y="298" font-size="12" font-weight="650" fill="#1a1a1a" font-family="ui-sans-serif, system-ui, sans-serif">DuplexSessionRunner × N</text>
-  <text x="322" y="318" font-size="11" fill="#5c5c5c" font-family="ui-sans-serif, system-ui, sans-serif">one DuplexEngineSession</text>
-  <text x="322" y="336" font-size="11" fill="#5c5c5c" font-family="ui-sans-serif, system-ui, sans-serif">ordered mailbox · epoch fence</text>
-  <text x="322" y="354" font-size="11" fill="#5c5c5c" font-family="ui-sans-serif, system-ui, sans-serif">input / response / playback / history</text>
-  <rect x="606" y="276" width="266" height="108" rx="6" fill="#fff" stroke="#99f6e4"/>
-  <text x="618" y="298" font-size="12" font-weight="650" fill="#1a1a1a" font-family="ui-sans-serif, system-ui, sans-serif">DuplexModelPlugin</text>
-  <text x="618" y="318" font-size="11" fill="#5c5c5c" font-family="ui-sans-serif, system-ui, sans-serif">one plugin per model</text>
-  <text x="618" y="336" font-size="11" fill="#5c5c5c" font-family="ui-sans-serif, system-ui, sans-serif">Native: LISTEN / SPEAK</text>
-  <text x="618" y="354" font-size="11" fill="#5c5c5c" font-family="ui-sans-serif, system-ui, sans-serif">Turn: VAD commit + history</text>
+  <g filter="url(#card)">
+    <rect x="28" y="166" width="864" height="60" rx="12" fill="#eeedfe" stroke="#c9c4ee"/>
+  </g>
+  <rect x="28" y="166" width="8" height="60" rx="4" fill="#534ab7"/>
+  <text class="t" x="48" y="190" font-size="12" font-weight="650" fill="#534ab7">Transport · OmniDuplexSessionHandler (thin)</text>
+  <text class="t" x="48" y="208" font-size="11" fill="#4338ca">Codec, attachment / resume token / replay journal. Holds no session state.</text>
 
-  <rect x="28" y="420" width="864" height="112" rx="8" fill="#fff" stroke="#d6d3d1"/>
-  <text x="44" y="444" font-size="12" font-weight="650" fill="#1a1a1a" font-family="ui-sans-serif, system-ui, sans-serif">Model stages · split by model, outside the session state machine</text>
-  <rect x="44" y="460" width="250" height="52" rx="6" fill="#eef2ff" stroke="#534ab7"/>
-  <text x="169" y="482" text-anchor="middle" font-size="12" font-weight="650" fill="#534ab7" font-family="ui-sans-serif, system-ui, sans-serif">Thinker</text>
-  <text x="169" y="500" text-anchor="middle" font-size="11" fill="#4338ca" font-family="ui-sans-serif, system-ui, sans-serif">understand · text · incremental vision</text>
-  <rect x="310" y="460" width="250" height="52" rx="6" fill="#eef2ff" stroke="#534ab7"/>
-  <text x="435" y="482" text-anchor="middle" font-size="12" font-weight="650" fill="#534ab7" font-family="ui-sans-serif, system-ui, sans-serif">Talker</text>
-  <text x="435" y="500" text-anchor="middle" font-size="11" fill="#4338ca" font-family="ui-sans-serif, system-ui, sans-serif">codec tokens · multi-frame decode</text>
-  <rect x="576" y="460" width="296" height="52" rx="6" fill="#eef2ff" stroke="#534ab7"/>
-  <text x="724" y="482" text-anchor="middle" font-size="12" font-weight="650" fill="#534ab7" font-family="ui-sans-serif, system-ui, sans-serif">Code2Wav / single-stage audio head</text>
-  <text x="724" y="500" text-anchor="middle" font-size="11" fill="#4338ca" font-family="ui-sans-serif, system-ui, sans-serif">waveform · Haru keeps backbone+head+codec together</text>
+  <line x1="460" y1="226" x2="460" y2="244" stroke="#676d67" stroke-width="1.4" marker-end="url(#arrD)"/>
+
+  <g filter="url(#card)">
+    <rect x="28" y="248" width="864" height="176" rx="12" fill="#f7fffc" stroke="#b7ddd4"/>
+  </g>
+  <rect x="28" y="248" width="8" height="176" rx="4" fill="#0f766e"/>
+  <text class="t" x="48" y="272" font-size="12" font-weight="650" fill="#0f766e">Engine · the only session authority</text>
+  <rect x="48" y="286" width="250" height="116" rx="10" fill="#fff" stroke="#d7ebe4"/>
+  <text class="t" x="62" y="310" font-size="12" font-weight="650" fill="#202622">DuplexSessionManager</text>
+  <text class="t" x="62" y="330" font-size="11" fill="#676d67">Admission · backpressure · lease reaper</text>
+  <text class="t" x="62" y="348" font-size="11" fill="#676d67">open / close / resume / dispatch</text>
+  <text class="t" x="62" y="366" font-size="11" fill="#676d67">replica_policy: least_sessions</text>
+  <rect x="314" y="286" width="280" height="116" rx="10" fill="#fff" stroke="#d7ebe4"/>
+  <text class="t" x="328" y="310" font-size="12" font-weight="650" fill="#202622">DuplexSessionRunner × N</text>
+  <text class="t" x="328" y="330" font-size="11" fill="#676d67">one DuplexEngineSession</text>
+  <text class="t" x="328" y="348" font-size="11" fill="#676d67">ordered mailbox · epoch fence</text>
+  <text class="t" x="328" y="366" font-size="11" fill="#676d67">input / response / playback / history</text>
+  <rect x="610" y="286" width="260" height="116" rx="10" fill="#fff" stroke="#d7ebe4"/>
+  <text class="t" x="624" y="310" font-size="12" font-weight="650" fill="#202622">DuplexModelPlugin</text>
+  <text class="t" x="624" y="330" font-size="11" fill="#676d67">one plugin per model</text>
+  <text class="t" x="624" y="348" font-size="11" fill="#676d67">Native: LISTEN / SPEAK</text>
+  <text class="t" x="624" y="366" font-size="11" fill="#676d67">Turn: VAD commit + history</text>
+
+  <line x1="460" y1="424" x2="460" y2="442" stroke="#676d67" stroke-width="1.4" marker-end="url(#arrD)"/>
+
+  <g filter="url(#card)">
+    <rect x="28" y="446" width="864" height="112" rx="12" fill="#fff" stroke="#e6e4de"/>
+  </g>
+  <text class="t" x="48" y="470" font-size="12" font-weight="650" fill="#202622">Model stages · split by model, outside the session state machine</text>
+  <rect x="48" y="484" width="250" height="52" rx="10" fill="#eeedfe" stroke="#c9c4ee"/>
+  <text class="t" x="173" y="506" text-anchor="middle" font-size="12" font-weight="650" fill="#534ab7">Thinker</text>
+  <text class="t" x="173" y="522" text-anchor="middle" font-size="11" fill="#4338ca">understand · text · incremental vision</text>
+  <rect x="314" y="484" width="250" height="52" rx="10" fill="#eeedfe" stroke="#c9c4ee"/>
+  <text class="t" x="439" y="506" text-anchor="middle" font-size="12" font-weight="650" fill="#534ab7">Talker</text>
+  <text class="t" x="439" y="522" text-anchor="middle" font-size="11" fill="#4338ca">codec tokens · multi-frame decode</text>
+  <rect x="580" y="484" width="290" height="52" rx="10" fill="#eeedfe" stroke="#c9c4ee"/>
+  <text class="t" x="725" y="506" text-anchor="middle" font-size="12" font-weight="650" fill="#534ab7">Code2Wav / single-stage audio head</text>
+  <text class="t" x="725" y="522" text-anchor="middle" font-size="11" fill="#4338ca">waveform · Haru keeps backbone+head+codec together</text>
 </svg>

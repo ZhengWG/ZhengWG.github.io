@@ -1,34 +1,77 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 380" role="img" aria-labelledby="title desc">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 400" role="img" aria-labelledby="title desc">
   <title id="title">Computer Use 旧环 vs Skydive 持续共享上下文</title>
   <desc id="desc">左边是截图-推理-再截图的半双工环，大约 11 分钟；右边是持续视频和音频 token 进同一条会话，大约 2 分钟。</desc>
-  <rect width="920" height="380" fill="#f7f6f3"/>
-  <text x="28" y="36" font-size="18" font-weight="700" fill="#1a1a1a" font-family="ui-sans-serif, system-ui, sans-serif">换的是时钟，不是鼠标 API</text>
-  <text x="28" y="56" font-size="12" fill="#5c5c5c" font-family="ui-sans-serif, system-ui, sans-serif">OSWorld 2.1 · 同一套 GPT-6.1 Terra · 官方数字：旧路径 ~11 min，Skydive ~2 min</text>
+  <defs>
+    <style>.t{font-family:ui-sans-serif,system-ui,"PingFang SC","Noto Sans SC",sans-serif}</style>
+    <linearGradient id="paper" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fbfbf8"/><stop offset="1" stop-color="#f2f2ec"/>
+    </linearGradient>
+    <linearGradient id="coralHead" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#faece7"/><stop offset="1" stop-color="#fff"/>
+    </linearGradient>
+    <linearGradient id="tealHead" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#e1f5ee"/><stop offset="1" stop-color="#fff"/>
+    </linearGradient>
+    <filter id="card" x="-3%" y="-4%" width="106%" height="112%">
+      <feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#202622" flood-opacity="0.07"/>
+    </filter>
+    <marker id="arrC" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0 1.2 L9 5 L0 8.8 z" fill="#993c1d"/>
+    </marker>
+    <marker id="arrT" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0 1.2 L9 5 L0 8.8 z" fill="#0f766e"/>
+    </marker>
+    <clipPath id="leftCard"><rect x="28" y="74" width="420" height="300" rx="14"/></clipPath>
+    <clipPath id="rightCard"><rect x="472" y="74" width="420" height="300" rx="14"/></clipPath>
+  </defs>
+  <rect width="920" height="400" fill="url(#paper)"/>
+  <text class="t" x="32" y="34" font-size="18" font-weight="700" fill="#202622">换的是时钟，不是鼠标 API</text>
+  <text class="t" x="32" y="54" font-size="12" fill="#676d67">OSWorld 2.1 · 同一套 GPT-6.1 Terra · 官方数字：旧路径 ~11 min，Skydive ~2 min</text>
 
-  <rect x="28" y="80" width="420" height="268" rx="10" fill="#fff" stroke="#d6d3d1"/>
-  <text x="238" y="108" text-anchor="middle" font-size="13" font-weight="650" fill="#991b1b" font-family="ui-sans-serif, system-ui, sans-serif">旧环 · 半双工 Computer Use</text>
-  <rect x="156" y="128" width="164" height="36" rx="6" fill="#fee2e2" stroke="#991b1b"/>
-  <text x="238" y="151" text-anchor="middle" font-size="12" fill="#991b1b" font-family="ui-sans-serif, system-ui, sans-serif">截一张屏</text>
-  <polygon points="238,176 232,166 244,166" fill="#a8a29e"/>
-  <rect x="156" y="180" width="164" height="36" rx="6" fill="#fee2e2" stroke="#991b1b"/>
-  <text x="238" y="203" text-anchor="middle" font-size="12" fill="#991b1b" font-family="ui-sans-serif, system-ui, sans-serif">推理一轮</text>
-  <polygon points="238,228 232,218 244,218" fill="#a8a29e"/>
-  <rect x="156" y="232" width="164" height="36" rx="6" fill="#fee2e2" stroke="#991b1b"/>
-  <text x="238" y="255" text-anchor="middle" font-size="12" fill="#991b1b" font-family="ui-sans-serif, system-ui, sans-serif">点一下 · 再截一张</text>
-  <text x="238" y="292" text-anchor="middle" font-size="12" fill="#5c5c5c" font-family="ui-sans-serif, system-ui, sans-serif">你说话时，模型在等这一轮结束</text>
-  <text x="238" y="322" text-anchor="middle" font-size="16" font-weight="700" fill="#991b1b" font-family="ui-sans-serif, system-ui, sans-serif">~11 min / 任务</text>
+  <g filter="url(#card)">
+    <rect x="28" y="74" width="420" height="300" rx="14" fill="#fff" stroke="#e6e4de"/>
+  </g>
+  <g clip-path="url(#leftCard)">
+    <rect x="28" y="74" width="8" height="300" fill="#993c1d"/>
+    <rect x="36" y="74" width="412" height="44" fill="url(#coralHead)"/>
+  </g>
+  <text class="t" x="246" y="101" text-anchor="middle" font-size="13" font-weight="650" fill="#993c1d">旧环 · 半双工 Computer Use</text>
 
-  <rect x="472" y="80" width="420" height="268" rx="10" fill="#ecfdf5" stroke="#0f766e"/>
-  <text x="682" y="108" text-anchor="middle" font-size="13" font-weight="650" fill="#0f766e" font-family="ui-sans-serif, system-ui, sans-serif">新时钟 · 持续共享上下文</text>
-  <rect x="500" y="132" width="168" height="52" rx="6" fill="#fff" stroke="#0f766e"/>
-  <text x="584" y="154" text-anchor="middle" font-size="12" font-weight="650" fill="#0f766e" font-family="ui-sans-serif, system-ui, sans-serif">桌面 live video</text>
-  <text x="584" y="172" text-anchor="middle" font-size="11" fill="#5c5c5c" font-family="ui-sans-serif, system-ui, sans-serif">帧一直在滑</text>
-  <rect x="696" y="132" width="168" height="52" rx="6" fill="#fff" stroke="#0f766e"/>
-  <text x="780" y="154" text-anchor="middle" font-size="12" font-weight="650" fill="#0f766e" font-family="ui-sans-serif, system-ui, sans-serif">语音 audio token</text>
-  <text x="780" y="172" text-anchor="middle" font-size="11" fill="#5c5c5c" font-family="ui-sans-serif, system-ui, sans-serif">话还没说完</text>
-  <rect x="500" y="204" width="364" height="52" rx="6" fill="#d8f3ee" stroke="#0f766e"/>
-  <text x="682" y="226" text-anchor="middle" font-size="12" font-weight="650" fill="#0f766e" font-family="ui-sans-serif, system-ui, sans-serif">同一条 realtime session</text>
-  <text x="682" y="244" text-anchor="middle" font-size="11" fill="#0f766e" font-family="ui-sans-serif, system-ui, sans-serif">输入能进正在进行的计算 · 改口立刻改方向</text>
-  <text x="682" y="292" text-anchor="middle" font-size="12" fill="#5c5c5c" font-family="ui-sans-serif, system-ui, sans-serif">你还在说，它已经开始点</text>
-  <text x="682" y="322" text-anchor="middle" font-size="16" font-weight="700" fill="#0f766e" font-family="ui-sans-serif, system-ui, sans-serif">~2 min / 任务</text>
+  <rect x="150" y="136" width="176" height="38" rx="8" fill="#faece7" stroke="#e8cfc6"/>
+  <text class="t" x="238" y="160" text-anchor="middle" font-size="12" font-weight="600" fill="#993c1d">截一张屏</text>
+  <line x1="238" y1="174" x2="238" y2="196" stroke="#993c1d" stroke-width="1.5" marker-end="url(#arrC)"/>
+  <rect x="150" y="198" width="176" height="38" rx="8" fill="#faece7" stroke="#e8cfc6"/>
+  <text class="t" x="238" y="222" text-anchor="middle" font-size="12" font-weight="600" fill="#993c1d">推理一轮</text>
+  <line x1="238" y1="236" x2="238" y2="258" stroke="#993c1d" stroke-width="1.5" marker-end="url(#arrC)"/>
+  <rect x="150" y="260" width="176" height="38" rx="8" fill="#faece7" stroke="#e8cfc6"/>
+  <text class="t" x="238" y="284" text-anchor="middle" font-size="12" font-weight="600" fill="#993c1d">点一下 · 再截一张</text>
+  <path d="M150 279 H118 V155 H150" fill="none" stroke="#c9a399" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#arrC)"/>
+  <text class="t" x="102" y="220" text-anchor="middle" font-size="10" fill="#993c1d" transform="rotate(-90 102 220)">再来一轮</text>
+  <text class="t" x="246" y="318" text-anchor="middle" font-size="12" fill="#676d67">你说话时，模型在等这一轮结束</text>
+  <rect x="156" y="330" width="164" height="28" rx="14" fill="#faece7"/>
+  <text class="t" x="238" y="349" text-anchor="middle" font-size="14" font-weight="700" fill="#993c1d">~11 min / 任务</text>
+
+  <g filter="url(#card)">
+    <rect x="472" y="74" width="420" height="300" rx="14" fill="#fff" stroke="#d7ebe4"/>
+  </g>
+  <g clip-path="url(#rightCard)">
+    <rect x="472" y="74" width="8" height="300" fill="#0f766e"/>
+    <rect x="480" y="74" width="412" height="44" fill="url(#tealHead)"/>
+  </g>
+  <text class="t" x="682" y="101" text-anchor="middle" font-size="13" font-weight="650" fill="#0f766e">新时钟 · 持续共享上下文</text>
+
+  <rect x="500" y="136" width="172" height="56" rx="10" fill="#f7fffc" stroke="#b7ddd4"/>
+  <text class="t" x="586" y="159" text-anchor="middle" font-size="12" font-weight="650" fill="#0f766e">桌面 live video</text>
+  <text class="t" x="586" y="177" text-anchor="middle" font-size="11" fill="#676d67">帧一直在滑</text>
+  <rect x="692" y="136" width="172" height="56" rx="10" fill="#f7fffc" stroke="#b7ddd4"/>
+  <text class="t" x="778" y="159" text-anchor="middle" font-size="12" font-weight="650" fill="#0f766e">语音 audio token</text>
+  <text class="t" x="778" y="177" text-anchor="middle" font-size="11" fill="#676d67">话还没说完</text>
+  <line x1="586" y1="192" x2="586" y2="216" stroke="#0f766e" stroke-width="1.5" marker-end="url(#arrT)"/>
+  <line x1="778" y1="192" x2="778" y2="216" stroke="#0f766e" stroke-width="1.5" marker-end="url(#arrT)"/>
+  <rect x="500" y="218" width="364" height="56" rx="10" fill="#e1f5ee" stroke="#9dcec3"/>
+  <text class="t" x="682" y="241" text-anchor="middle" font-size="12" font-weight="650" fill="#0f766e">同一条 realtime session</text>
+  <text class="t" x="682" y="260" text-anchor="middle" font-size="11" fill="#0f766e">输入能进正在进行的计算 · 改口立刻改方向</text>
+  <text class="t" x="682" y="298" text-anchor="middle" font-size="12" fill="#676d67">你还在说，它已经开始点</text>
+  <rect x="600" y="312" width="164" height="28" rx="14" fill="#0f766e"/>
+  <text class="t" x="682" y="331" text-anchor="middle" font-size="14" font-weight="700" fill="#fff">~2 min / 任务</text>
 </svg>

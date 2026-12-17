@@ -1,43 +1,72 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 360" role="img" aria-labelledby="title desc">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 380" role="img" aria-labelledby="title desc">
   <title id="title">Two executions, four shared ledgers</title>
   <desc id="desc">input, response, playback, history, plus an epoch fence. Without an ack, history cannot treat audio as heard.</desc>
-  <rect width="920" height="360" fill="#f7f6f3"/>
-  <text x="28" y="36" font-size="18" font-weight="700" fill="#1a1a1a" font-family="ui-sans-serif, system-ui, sans-serif">Two executions, four shared ledgers</text>
-  <text x="28" y="56" font-size="12" fill="#5c5c5c" font-family="ui-sans-serif, system-ui, sans-serif">Native changes in-flight compute. Turn-based changes the next request. Both still pay for the books.</text>
+  <defs>
+    <style>.t{font-family:ui-sans-serif,system-ui,sans-serif}</style>
+    <linearGradient id="paper" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fbfbf8"/><stop offset="1" stop-color="#f2f2ec"/>
+    </linearGradient>
+    <filter id="card" x="-4%" y="-4%" width="108%" height="112%">
+      <feDropShadow dx="0" dy="3" stdDeviation="3.5" flood-color="#202622" flood-opacity="0.07"/>
+    </filter>
+  </defs>
+  <rect width="920" height="380" fill="url(#paper)"/>
+  <text class="t" x="32" y="32" font-size="18" font-weight="700" fill="#202622">Two executions, four shared ledgers</text>
+  <text class="t" x="32" y="52" font-size="12" fill="#676d67">Native changes in-flight compute. Turn-based changes the next request. Both still pay for the books.</text>
 
-  <rect x="28" y="80" width="208" height="248" rx="8" fill="#fff" stroke="#d6d3d1"/>
-  <text x="132" y="108" text-anchor="middle" font-size="12" font-weight="650" fill="#1a1a1a" font-family="ui-sans-serif, system-ui, sans-serif">input</text>
-  <text x="44" y="136" font-size="11" fill="#5c5c5c" font-family="ui-sans-serif, system-ui, sans-serif">mic · camera · text</text>
-  <text x="44" y="156" font-size="11" fill="#5c5c5c" font-family="ui-sans-serif, system-ui, sans-serif">posted on a clock</text>
-  <text x="44" y="188" font-size="11" fill="#0f766e" font-family="ui-sans-serif, system-ui, sans-serif">Fragments land first</text>
-  <text x="44" y="206" font-size="11" fill="#0f766e" font-family="ui-sans-serif, system-ui, sans-serif">completion is a later call</text>
-  <text x="44" y="238" font-size="11" fill="#5c5c5c" font-family="ui-sans-serif, system-ui, sans-serif">A TV saying “okay”</text>
-  <text x="44" y="256" font-size="11" fill="#5c5c5c" font-family="ui-sans-serif, system-ui, sans-serif">still needs an owner</text>
+  <g filter="url(#card)">
+    <rect x="24" y="72" width="214" height="248" rx="14" fill="#fff" stroke="#e6e4de"/>
+  </g>
+  <rect x="24" y="72" width="214" height="8" rx="4" fill="#676d67"/>
+  <circle cx="52" cy="108" r="13" fill="#202622"/>
+  <text class="t" x="52" y="113" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">1</text>
+  <text class="t" x="131" y="113" text-anchor="middle" font-size="13" font-weight="650" fill="#202622">input</text>
+  <text class="t" x="40" y="146" font-size="11" fill="#676d67">mic · camera · text</text>
+  <text class="t" x="40" y="164" font-size="11" fill="#676d67">posted on a clock</text>
+  <text class="t" x="40" y="198" font-size="11" fill="#0f766e">Fragments land first</text>
+  <text class="t" x="40" y="216" font-size="11" fill="#0f766e">completion is a later call</text>
+  <text class="t" x="40" y="250" font-size="11" fill="#676d67">A TV saying “okay”</text>
+  <text class="t" x="40" y="268" font-size="11" fill="#676d67">still needs an owner</text>
 
-  <rect x="248" y="80" width="208" height="248" rx="8" fill="#fff" stroke="#d6d3d1"/>
-  <text x="352" y="108" text-anchor="middle" font-size="12" font-weight="650" fill="#1a1a1a" font-family="ui-sans-serif, system-ui, sans-serif">response</text>
-  <text x="264" y="136" font-size="11" fill="#5c5c5c" font-family="ui-sans-serif, system-ui, sans-serif">Who is this reply</text>
-  <text x="264" y="156" font-size="11" fill="#5c5c5c" font-family="ui-sans-serif, system-ui, sans-serif">Is it still generating</text>
-  <text x="264" y="188" font-size="11" fill="#534ab7" font-family="ui-sans-serif, system-ui, sans-serif">Which input it binds</text>
-  <text x="264" y="206" font-size="11" fill="#534ab7" font-family="ui-sans-serif, system-ui, sans-serif">Which call_id it binds</text>
-  <text x="264" y="238" font-size="11" fill="#5c5c5c" font-family="ui-sans-serif, system-ui, sans-serif">The session stays up</text>
-  <text x="264" y="256" font-size="11" fill="#5c5c5c" font-family="ui-sans-serif, system-ui, sans-serif">Requests change generation</text>
+  <g filter="url(#card)">
+    <rect x="250" y="72" width="214" height="248" rx="14" fill="#fff" stroke="#e6e4de"/>
+  </g>
+  <rect x="250" y="72" width="214" height="8" rx="4" fill="#534ab7"/>
+  <circle cx="278" cy="108" r="13" fill="#534ab7"/>
+  <text class="t" x="278" y="113" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">2</text>
+  <text class="t" x="357" y="113" text-anchor="middle" font-size="13" font-weight="650" fill="#534ab7">response</text>
+  <text class="t" x="266" y="146" font-size="11" fill="#676d67">Who is this reply</text>
+  <text class="t" x="266" y="164" font-size="11" fill="#676d67">Is it still generating</text>
+  <text class="t" x="266" y="198" font-size="11" fill="#534ab7">Which input it binds</text>
+  <text class="t" x="266" y="216" font-size="11" fill="#534ab7">Which call_id it binds</text>
+  <text class="t" x="266" y="250" font-size="11" fill="#676d67">The session stays up</text>
+  <text class="t" x="266" y="268" font-size="11" fill="#676d67">Requests change generation</text>
 
-  <rect x="468" y="80" width="208" height="248" rx="8" fill="#ecfdf5" stroke="#0f766e"/>
-  <text x="572" y="108" text-anchor="middle" font-size="12" font-weight="650" fill="#0f766e" font-family="ui-sans-serif, system-ui, sans-serif">playback</text>
-  <text x="484" y="136" font-size="11" fill="#0f766e" font-family="ui-sans-serif, system-ui, sans-serif">How much was heard</text>
-  <text x="484" y="156" font-size="11" fill="#5c5c5c" font-family="ui-sans-serif, system-ui, sans-serif">Not where the GPU stopped</text>
-  <text x="484" y="188" font-size="11" fill="#0f766e" font-family="ui-sans-serif, system-ui, sans-serif">No ack</text>
-  <text x="484" y="206" font-size="11" fill="#0f766e" font-family="ui-sans-serif, system-ui, sans-serif">cannot count as heard</text>
-  <text x="484" y="238" font-size="11" fill="#5c5c5c" font-family="ui-sans-serif, system-ui, sans-serif">The browser may still</text>
-  <text x="484" y="256" font-size="11" fill="#5c5c5c" font-family="ui-sans-serif, system-ui, sans-serif">hold seconds of audio</text>
+  <g filter="url(#card)">
+    <rect x="476" y="72" width="214" height="248" rx="14" fill="#fff" stroke="#d7ebe4"/>
+  </g>
+  <rect x="476" y="72" width="214" height="8" rx="4" fill="#0f766e"/>
+  <circle cx="504" cy="108" r="13" fill="#0f766e"/>
+  <text class="t" x="504" y="113" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">3</text>
+  <text class="t" x="583" y="113" text-anchor="middle" font-size="13" font-weight="650" fill="#0f766e">playback</text>
+  <text class="t" x="492" y="146" font-size="11" fill="#0f766e">How much was heard</text>
+  <text class="t" x="492" y="164" font-size="11" fill="#676d67">Not where the GPU stopped</text>
+  <text class="t" x="492" y="198" font-size="11" fill="#0f766e">No ack</text>
+  <text class="t" x="492" y="216" font-size="11" fill="#0f766e">cannot count as heard</text>
+  <text class="t" x="492" y="250" font-size="11" fill="#676d67">The browser may still</text>
+  <text class="t" x="492" y="268" font-size="11" fill="#676d67">hold seconds of audio</text>
 
-  <rect x="688" y="80" width="204" height="248" rx="8" fill="#eef2ff" stroke="#534ab7"/>
-  <text x="790" y="108" text-anchor="middle" font-size="12" font-weight="650" fill="#534ab7" font-family="ui-sans-serif, system-ui, sans-serif">history</text>
-  <text x="704" y="136" font-size="11" fill="#5c5c5c" font-family="ui-sans-serif, system-ui, sans-serif">What the next prompt</text>
-  <text x="704" y="156" font-size="11" fill="#5c5c5c" font-family="ui-sans-serif, system-ui, sans-serif">is allowed to see</text>
-  <text x="704" y="188" font-size="11" fill="#4338ca" font-family="ui-sans-serif, system-ui, sans-serif">Barge-in · truncation</text>
-  <text x="704" y="206" font-size="11" fill="#4338ca" font-family="ui-sans-serif, system-ui, sans-serif">Tool results · write here</text>
-  <text x="704" y="238" font-size="11" fill="#5c5c5c" font-family="ui-sans-serif, system-ui, sans-serif">Plus an epoch fence</text>
-  <text x="704" y="256" font-size="11" fill="#5c5c5c" font-family="ui-sans-serif, system-ui, sans-serif">Old generation cannot enter</text>
+  <g filter="url(#card)">
+    <rect x="702" y="72" width="194" height="248" rx="14" fill="#fff" stroke="#d5d1ef"/>
+  </g>
+  <rect x="702" y="72" width="194" height="8" rx="4" fill="#4338ca"/>
+  <circle cx="730" cy="108" r="13" fill="#4338ca"/>
+  <text class="t" x="730" y="113" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">4</text>
+  <text class="t" x="799" y="113" text-anchor="middle" font-size="13" font-weight="650" fill="#4338ca">history</text>
+  <text class="t" x="718" y="146" font-size="11" fill="#676d67">What the next prompt</text>
+  <text class="t" x="718" y="164" font-size="11" fill="#676d67">is allowed to see</text>
+  <text class="t" x="718" y="198" font-size="11" fill="#4338ca">Barge-in · truncation</text>
+  <text class="t" x="718" y="216" font-size="11" fill="#4338ca">Tool results · write here</text>
+  <text class="t" x="718" y="250" font-size="11" fill="#676d67">Plus an epoch fence</text>
+  <text class="t" x="718" y="268" font-size="11" fill="#676d67">Old generation cannot enter</text>
 </svg>
