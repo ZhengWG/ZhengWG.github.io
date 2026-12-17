@@ -234,6 +234,9 @@ The session stays up; requests change generation. A success receipt for an old `
 **6. Open source should align on the interaction shape, not clone Skydive.**
 Desktop control, the safety stack, and overlay rendering are product. What to align on: continuous audiovisual input, session-scoped state, interruptible, revocable, resumable. The wire already stays close to OpenAI Realtime event names and adds video, playback, and resume in Tier 2/3. That path feels right to me: applications should not learn a private signalling dialect per open engine. Aligning on the interaction shape is enough; cloning a closed desktop agent is not the job.
 
+**7. Full-duplex serving is largely there. The next hop looks more like speeding up CUA.**
+CUA is [Computer-Using Agent](https://openai.com/index/computer-using-agent/), the name OpenAI gave the screenshot-and-mouse model behind Operator. The old loop is screenshot, infer, screenshot again. Skydive turns that into live video and streamed audio tokens; on OSWorld 2.1, the same GPT‑6.1 Terra family went from about 11 minutes per task to about 2. Session-level full duplex on our side is already enough. What is still unfinished is how this control loop leaves half-duplex screenshots for continuously shared context. Incremental visual prefill, stage handoff, and not clicking the old menu after a correction are all ways to speed up CUA. They are not another proof that the model can jump in.
+
 ## Four things still missing
 
 I closed the conference talk on four evolutions. I have not changed my mind:
@@ -252,6 +255,7 @@ Response timing under multiple speakers and concurrent sessions is the Realtime 
 ## References
 
 - [Meet Skydive](https://openai.com/index/meet-skydive/) (OpenAI, 2026-12-14)
+- [Computer-Using Agent](https://openai.com/index/computer-using-agent/) (OpenAI, 2025-01-23)
 - [Full-Duplex Conversations with vLLM-Omni](https://vllm.ai/blog/vllm-omni-unified-duplex) · [blog PR #363](https://github.com/vllm-project/vllm-project.github.io/pull/363)
 - [RFC #7181 Unified Full-duplex Framework](https://github.com/vllm-project/vllm-omni/issues/7181) · [design doc fullduplex.md](https://github.com/vllm-project/vllm-omni/blob/main/docs/design/fullduplex.md) · [Realtime Duplex API](https://github.com/vllm-project/vllm-omni/blob/main/docs/serving/realtime_duplex_api.md)
 - [High-performance Realtime Omni Serving: production practice](https://github.com/InferMatrixLab/infermatrix-marketing/blob/main/vllm_omni/slides/20261212%20%E6%98%87%E8%85%BE%E8%BD%AF%E4%BB%B6%E5%BC%80%E6%BA%90%E5%A4%A7%E4%BC%9A/01%20%E9%AB%98%E6%80%A7%E8%83%BD%20Realtime%20Omni%20Serving%EF%BC%9A%E7%94%9F%E4%BA%A7%E5%AE%9E%E8%B7%B5_%E6%9C%80%E7%BB%88%E7%A8%BF.pptx) (Ascend open-source conference, 2026-12-12)

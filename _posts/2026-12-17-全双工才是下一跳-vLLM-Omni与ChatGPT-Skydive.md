@@ -238,6 +238,9 @@ Native 把「要不要接话」交给模型，延迟下限更低，也更难审�
 **6. 开源对齐的是交互形态，不是去复刻一个 Skydive。**
 桌面控制、安全栈、overlay 渲染是产品层。开源该对齐的是：持续视听输入、会话级状态、可打断、可作废、可恢复。协议已经尽量贴 OpenAI Realtime 的事件名，并在 Tier 2/3 加了视频、playback、resume。这条路我觉得是对的：应用侧不必为每一个开源引擎再学一套私有信令。对齐交互形态就够了，不必去复刻一个闭源桌面 agent。
 
+**7. 全双工 serving 这边已经差不多了。下一跳更像是 CUA 怎么提速。**
+CUA 是 [Computer-Using Agent](https://openai.com/index/computer-using-agent/)，OpenAI 给 Operator 那套「看屏幕、点鼠标」模型起的名字。旧环是截图、推理、再截图。Skydive 把它换成 live video 和音频 token 流，同一套 GPT‑6.1 Terra 在 OSWorld 2.1 上从大约 11 分钟收到 2 分钟。会话级全双工我们这边能力已经够用了；还没做完的，是这条操控环怎么从半双工截图变成持续共享上下文。视觉增量 Prefill、阶段交接、改口后别去点旧菜单，都是给 CUA 提速，而不是再证明模型会不会抢话。
+
 ## 还没做完的四件事
 
 大会稿我收在四条演进上，现在看法没变：
@@ -256,6 +259,7 @@ Native 把「要不要接话」交给模型，延迟下限更低，也更难审�
 ## 参考
 
 - [Meet Skydive](https://openai.com/index/meet-skydive/)（OpenAI，2026-12-14）
+- [Computer-Using Agent](https://openai.com/index/computer-using-agent/)（OpenAI，2025-01-23）
 - [Full-Duplex Conversations with vLLM-Omni](https://vllm.ai/blog/vllm-omni-unified-duplex) · [博客 PR #363](https://github.com/vllm-project/vllm-project.github.io/pull/363)
 - [RFC #7181 Unified Full-duplex Framework](https://github.com/vllm-project/vllm-omni/issues/7181) · [设计文档 fullduplex.md](https://github.com/vllm-project/vllm-omni/blob/main/docs/design/fullduplex.md) · [Realtime Duplex API](https://github.com/vllm-project/vllm-omni/blob/main/docs/serving/realtime_duplex_api.md)
 - [高性能 Realtime Omni Serving：生产实践](https://github.com/InferMatrixLab/infermatrix-marketing/blob/main/vllm_omni/slides/20261212%20%E6%98%87%E8%85%BE%E8%BD%AF%E4%BB%B6%E5%BC%80%E6%BA%90%E5%A4%A7%E4%BC%9A/01%20%E9%AB%98%E6%80%A7%E8%83%BD%20Realtime%20Omni%20Serving%EF%BC%9A%E7%94%9F%E4%BA%A7%E5%AE%9E%E8%B7%B5_%E6%9C%80%E7%BB%88%E7%A8%BF.pptx)（昇腾软件开源大会，2026-12-12）
