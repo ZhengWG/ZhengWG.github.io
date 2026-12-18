@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 540" role="img" aria-labelledby="title desc">
+  <title id="title">三种交互时钟：Chat Completions、Turn-based Duplex、Native Duplex</title>
+  <desc id="desc">同一句纠正「不是飞机，是左边那只鸟」分别在三次请求、会话内新一轮、以及正在生成中被模型吸收。</desc>
+  <defs>
+    <style>.t{font-family:ui-sans-serif,system-ui,"PingFang SC","Noto Sans SC",sans-serif}</style>
+    <linearGradient id="paper" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fbfbf8"/><stop offset="1" stop-color="#f2f2ec"/>
+    </linearGradient>
+    <filter id="card" x="-2%" y="-6%" width="104%" height="116%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3.5" flood-color="#202622" flood-opacity="0.06"/>
+    </filter>
+  </defs>
+  <rect width="920" height="540" fill="url(#paper)"/>
+  <text class="t" x="32" y="32" font-size="18" font-weight="700" fill="#202622">同一句纠正，三种时钟</text>
+  <text class="t" x="32" y="52" font-size="12" fill="#676d67">用户：那是什么？ → 助手开始讲飞机 → 用户插话：不是，是左边那只鸟</text>
+
+  <g filter="url(#card)">
+    <rect x="24" y="70" width="872" height="132" rx="14" fill="#fff" stroke="#e6e4de"/>
+  </g>
+  <rect x="24" y="70" width="8" height="132" rx="4" fill="#534ab7"/>
+  <text class="t" x="48" y="94" font-size="13" font-weight="650" fill="#534ab7">Chat Completions</text>
+  <text class="t" x="48" y="112" font-size="11" fill="#676d67">每次 POST 钉死输入。纠正只能进下一次请求。</text>
+  <line x1="48" y1="136" x2="872" y2="136" stroke="#eeeae3" stroke-width="8" stroke-linecap="round"/>
+  <rect x="48" y="126" width="210" height="20" rx="6" fill="#eeedfe" stroke="#c9c4ee"/>
+  <text class="t" x="153" y="140" text-anchor="middle" font-size="11" fill="#534ab7">Req 1 · 问「那是什么」</text>
+  <rect x="268" y="126" width="268" height="20" rx="6" fill="#f4f2fc" stroke="#d5d1ef" stroke-dasharray="3 2"/>
+  <text class="t" x="402" y="140" text-anchor="middle" font-size="11" fill="#534ab7">流式回复：还在讲飞机</text>
+  <rect x="548" y="126" width="210" height="20" rx="6" fill="#e1f5ee" stroke="#9dcec3"/>
+  <text class="t" x="653" y="140" text-anchor="middle" font-size="11" fill="#0f766e">Req 2 · 纠正进新请求</text>
+  <text class="t" x="48" y="176" font-size="11" fill="#676d67">连接可以并行，但没有共享的播放进度 / 工具 / 视觉窗口</text>
+
+  <g filter="url(#card)">
+    <rect x="24" y="216" width="872" height="140" rx="14" fill="#fff" stroke="#e6e4de"/>
+  </g>
+  <rect x="24" y="216" width="8" height="140" rx="4" fill="#b45309"/>
+  <text class="t" x="48" y="240" font-size="13" font-weight="650" fill="#b45309">Turn-based Duplex · Qwen3-Omni / AURA</text>
+  <text class="t" x="48" y="258" font-size="11" fill="#676d67">同一条 WebSocket。Server VAD 打断后，纠正进下一轮推理。</text>
+  <rect x="48" y="274" width="720" height="22" rx="6" fill="#fff4e6" stroke="#efd3b0"/>
+  <text class="t" x="408" y="289" text-anchor="middle" font-size="11" fill="#9a3412">一条 duplex session · 麦克风和摄像头一直开着</text>
+  <rect x="70" y="306" width="196" height="20" rx="6" fill="#eeedfe"/>
+  <text class="t" x="168" y="320" text-anchor="middle" font-size="10" fill="#534ab7">Turn 1 生成：讲飞机</text>
+  <rect x="276" y="306" width="128" height="20" rx="6" fill="#faece7"/>
+  <text class="t" x="340" y="320" text-anchor="middle" font-size="10" fill="#993c1d">speech_started · 停播</text>
+  <rect x="414" y="306" width="112" height="20" rx="6" fill="#ffe8cc"/>
+  <text class="t" x="470" y="320" text-anchor="middle" font-size="10" fill="#9a3412">静音 → commit</text>
+  <rect x="536" y="306" width="196" height="20" rx="6" fill="#e1f5ee"/>
+  <text class="t" x="634" y="320" text-anchor="middle" font-size="10" fill="#0f766e">Turn 2 · 用校准历史答鸟</text>
+  <text class="t" x="48" y="342" font-size="11" fill="#676d67">客户端清播放队列；服务端 cancel 进行中的生成；playback.ack 决定上一轮助手文本留多少</text>
+
+  <g filter="url(#card)">
+    <rect x="24" y="370" width="872" height="154" rx="14" fill="#fff" stroke="#d7ebe4"/>
+  </g>
+  <rect x="24" y="370" width="8" height="154" rx="4" fill="#0f766e"/>
+  <text class="t" x="48" y="394" font-size="13" font-weight="650" fill="#0f766e">Native Duplex · MiniCPM-o 4.5 / Haru / PersonaPlex</text>
+  <text class="t" x="48" y="412" font-size="11" fill="#676d67">新输入直接进入正在进行的计算。模型自己决定 SPEAK / LISTEN。</text>
+  <rect x="48" y="428" width="720" height="22" rx="6" fill="#e1f5ee" stroke="#9dcec3"/>
+  <text class="t" x="408" y="443" text-anchor="middle" font-size="11" fill="#0f766e">同一条 session · 听和说重叠</text>
+  <rect x="70" y="458" width="236" height="20" rx="6" fill="#eeedfe"/>
+  <text class="t" x="188" y="472" text-anchor="middle" font-size="10" fill="#534ab7">SPEAK · 正在讲飞机</text>
+  <rect x="226" y="484" width="214" height="20" rx="6" fill="#faece7"/>
+  <text class="t" x="333" y="498" text-anchor="middle" font-size="10" fill="#993c1d">用户插话 + 新摄像头帧</text>
+  <rect x="456" y="458" width="88" height="20" rx="6" fill="#fff1c2"/>
+  <text class="t" x="500" y="472" text-anchor="middle" font-size="10" fill="#92400e">LISTEN</text>
+  <rect x="554" y="458" width="176" height="20" rx="6" fill="#e1f5ee"/>
+  <text class="t" x="642" y="472" text-anchor="middle" font-size="10" fill="#0f766e">SPEAK · 改口讲鸟</text>
+  <text class="t" x="48" y="514" font-size="11" fill="#676d67">模型让步不等于清客户端缓冲区。停播仍是客户端动作；服务侧只保证新输入能改当前计算。</text>
+</svg>
