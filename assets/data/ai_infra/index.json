@@ -1,8 +1,13 @@
 {
   "schema_version": 1,
-  "latest": "2026-12-16",
+  "latest": "2026-12-19",
   "language": "zh-Hans",
   "reports": [
+    {
+      "date": "2026-12-19",
+      "file": "2026-12-19.json",
+      "items": 46
+    },
     {
       "date": "2026-12-16",
       "file": "2026-12-16.json",
@@ -67,14 +72,19 @@
       "date": "2026-12-01",
       "file": "2026-12-01.json",
       "items": 47
-    },
-    {
-      "date": "2026-11-30",
-      "file": "2026-11-30.json",
-      "items": 12
     }
   ],
   "repos": [
+    {
+      "repo": "addiesam/qvb8",
+      "prs": false,
+      "releases": true
+    },
+    {
+      "repo": "antirez/ds4",
+      "prs": true,
+      "releases": true
+    },
     {
       "repo": "sgl-project/sglang",
       "prs": true,
@@ -82,6 +92,11 @@
     },
     {
       "repo": "vllm-project/vllm",
+      "prs": true,
+      "releases": true
+    },
+    {
+      "repo": "vllm-project/vllm-ascend",
       "prs": true,
       "releases": true
     },
