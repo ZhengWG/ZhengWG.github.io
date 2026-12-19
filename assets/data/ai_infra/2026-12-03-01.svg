@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 410" width="640" height="410" role="img" aria-labelledby="title desc" font-family="PingFang SC, Helvetica Neue, sans-serif">
+  <title id="title">同一份快照，两个可复用长度</title>
+  <desc id="desc">48 个 token 的快照保存滑窗位置 24 至 47。命中 32 时缺位置 21 至 23，命中 40 时所需的 29 至 39 全在快照中。</desc>
+  <rect x="0" y="0" width="640" height="410" rx="15" fill="#f5f7f6"/>
+  <text x="28" y="42" font-size="26" font-weight="bold" fill="#193633">前缀相同，滑窗还在吗？</text>
+  <text x="28" y="71" font-size="17" fill="#425757">回归用例 · 下一步需要前面 11 个 token 的 KV</text>
+  <text x="28" y="111" font-size="19" font-weight="bold" fill="#193633">① 缓存 48 个 token 时，滑窗池只保留后半段</text>
+  <rect x="56" y="128" width="264" height="37" fill="#e0e5e4"/>
+  <rect x="320" y="128" width="264" height="37" fill="#b7dacf"/>
+  <text x="188" y="153" text-anchor="middle" font-size="17" fill="#394a48">已驱逐 [0, 24)</text>
+  <text x="452" y="153" text-anchor="middle" font-size="17" fill="#163e34">快照保存 [24, 48)</text>
+  <path d="M56 177 H584 M56 173 V183 M232 173 V183 M320 173 V183 M408 173 V183 M496 173 V183 M584 173 V183" fill="none" stroke="#617774" stroke-width="2"/>
+  <text x="56" y="203" text-anchor="middle" font-size="16" fill="#364c49">0</text>
+  <text x="232" y="203" text-anchor="middle" font-size="16" fill="#364c49">16</text>
+  <text x="320" y="203" text-anchor="middle" font-size="16" fill="#364c49">24</text>
+  <text x="408" y="203" text-anchor="middle" font-size="16" fill="#364c49">32</text>
+  <text x="496" y="203" text-anchor="middle" font-size="16" fill="#364c49">40</text>
+  <text x="584" y="203" text-anchor="middle" font-size="16" fill="#364c49">48</text>
+  <text x="28" y="234" font-size="17" fill="#425757">② 把新请求所需的窗口放回同一条 token 位置轴</text>
+  <path d="M320 246 V345" stroke="#658e80" stroke-width="2"/>
+  <text x="56" y="272" font-size="18" font-weight="bold" fill="#563e35">命中 32 · 需要 [21, 32)</text>
+  <rect x="287" y="253" width="33" height="25" fill="#b05234"/>
+  <rect x="320" y="253" width="88" height="25" fill="#568d7d"/>
+  <text x="423" y="273" font-size="17" fill="#8a3b25">缺 3 个 → 回退</text>
+  <text x="56" y="327" font-size="18" font-weight="bold" fill="#234f44">命中 40 · 需要 [29, 40)</text>
+  <rect x="375" y="308" width="121" height="25" fill="#327361"/>
+  <text x="510" y="328" font-size="17" fill="#245c49">可恢复</text>
+  <path d="M28 354 H612" stroke="#ccd5d2" stroke-width="1"/>
+  <text x="28" y="384" font-size="17" fill="#425757">[起点, 终点) 不含终点；回退时可尝试更早的有效快照。</text>
+</svg>

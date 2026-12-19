@@ -1,0 +1,95 @@
+{
+  "date": "2026-12-01",
+  "language": "zh-Hans",
+  "sections": [
+    {
+      "id": "highlights",
+      "title": {
+        "zh": "今日要点",
+        "en": "Highlights"
+      },
+      "blocks": [
+        "给长上下文服务选择投机解码草稿模型时，先看它会占掉多少 KV 缓存。vLLM、Inferact 与 Red Hat AI 今天公布了 Kimi K3.1 Pro 的部署对照。换下 MLA 预览草稿，改用五层、窗口为 2,048 token 的 GQA 草稿并独立分组后，同一套部署的预填充端能多容纳 15% 的 KV token，解码端多容纳 19%。对 KV 容量吃紧的服务，这足以改变草稿选型。能多接多少请求，还要用实际上下文长度、并发和延迟目标回放。[官方部署对照](https://vllm.ai/blog/2026-12-01-inferact-redhat-speculative-decoding)"
+      ]
+    },
+    {
+      "id": "deep_read",
+      "title": {
+        "zh": "技术深读",
+        "en": "Technical deep dives"
+      },
+      "blocks": [
+        "**草稿只读最后一段，vLLM 如何把前面的显存还给请求？** Kimi K3.1 Pro 的目标模型有 69 层 KDA、24 层 MLA。预览草稿也用 MLA。12 月 1 日公布的 DSpark 配置改用五层滑窗 GQA，每步提出 7 个 token。vLLM 按共享页表和分配策略给层分组，目标模型保留单跑时的 4 组，草稿另占 1 组。旧规划会把这对模型拆成 20 组。[部署设计](https://vllm.ai/blog/2026-12-01-inferact-redhat-speculative-decoding) · [草稿配置与权重](https://huggingface.co/RedHatAI/Kimi-K3.1-Pro-DSpark)\n↳ **看图中第 7 页。** DSpark 从目标模型各位置的隐状态生成草稿 KV，草稿注意力在当前序列末端才读取它。旧路径为整个预填充分块分配草稿页。回归用例取每页 4 个位置，窗口 8、在途草稿 2，处理 40 个目标 token 再预留 1 个位置。新路径先算出尾部起点 30，首个实页号为 ⌊30/4⌋＝7。前 7 个逻辑页不占草稿显存，页 7–10 共占 4 页。下一块推进到 80 时再分 4 页，确认处理完成并回收后只剩页 18–20。生产配置的窗口为 2,048，图中小数值来自单测。[分配分支](https://github.com/vllm-project/vllm/blob/8c9e6f919ec6b921d61be9771187bf901bb3d19a/vllm/v1/core/single_type_kv_cache_manager.py#L1509-L1516) · [逐页断言](https://github.com/vllm-project/vllm/blob/8c9e6f919ec6b921d61be9771187bf901bb3d19a/tests/v1/core/test_single_type_kv_cache_manager.py#L315-L370)\n↳ **还要防止一个小草稿组撑大整条上下文。** Muse 形状的用例有 16 层全注意力、46 层滑窗和 5 层滑窗草稿。若按最小的 5 层定组宽，16 层全注意力会补到 20 个槽，这 4 个空槽随上下文一起增长。11 月 19 日合入的规划规则让仅含滑窗草稿的桶退出组宽计算，16 层恰好填满一组。全注意力草稿的 KV 随序列增长，仍参与定组宽。[组宽选择](https://github.com/vllm-project/vllm/blob/4092096fef1fb0b1fcda9e1bc697b72e5eb55522/vllm/v1/core/kv_cache_planning.py#L480-L503) · [两种草稿的回归用例](https://github.com/vllm-project/vllm/blob/4092096fef1fb0b1fcda9e1bc697b72e5eb55522/tests/v1/core/test_kv_cache_planning.py#L1548-L1599)\n↳ **容量和速度分别验收。** 相对 MLA 预览草稿，发布方报告 Kimi 预填充和解码两侧 KV 容量分别增加 15%、19%。另一次 AgentX 服务测试里，24 张 B300 分担预填充与解码，64 并发合计 3,064 输出 tok/s。后者是整套系统的吞吐，公告未给这组流量下预览草稿的吞吐对照。复测时固定卡数、并行布局和请求轨迹，分别记录两侧 KV token 上限、抢占次数、P99 首 token 延迟和输出 tok/s。公开的 Kimi 与 Muse 草稿权重分别使用 Kimi K3.1-Pro License 和 Muse Model License。[部署测量](https://vllm.ai/blog/2026-12-01-inferact-redhat-speculative-decoding) · [Kimi 许可](https://huggingface.co/RedHatAI/Kimi-K3.1-Pro-DSpark/blob/main/LICENSE) · [Muse 模型卡与许可](https://huggingface.co/RedHatAI/Muse-Spark-Open-816B-A42B-speculator.dflash2)"
+      ],
+      "diagrams": {
+        "0": {
+          "alt": "同一段 40 token 的预填充中，草稿尾部只需分配第 7 至 10 页，前 7 页保留逻辑位置",
+          "file": "2026-12-01-01.svg"
+        }
+      }
+    },
+    {
+      "id": "updates",
+      "title": {
+        "zh": "其他动态",
+        "en": "Other updates"
+      },
+      "blocks": [
+        "**推理引擎与服务（14 条）**",
+        "**vLLM 公布 GPU 后缀投机的并发拐点** · v0.34.0 实测。单张 L4、BF16 Qwen2.5-7B、在线 64 并发下，默认验证全部草稿槽的吞吐为同后端无投机的 0.65 倍，显式开启自适应验证后为 1.22 倍。单并发中位首 token 延迟从 73 升至 126 ms。[在线对照](https://vllm.ai/blog/2026-11-30-suffix-decoding-mrv2#performance)",
+        "**tokenspeed 跨引擎共享 Engram 表** · 已合入。DeepSeek-V4.1-Flash 的两张只读表共 188.83 GiB，同一 NVLink 域内可把各卡分片映射成连续地址。四节点 GB200 解码端的 AgentX 对照中，从主机共享表改为 16 路 HBM 分片，每服务卡输出从 4,182 增至 4,221 tok/s。[实现与对照](https://github.com/lightseekorg/tokenspeed/pull/3892)",
+        "**vLLM 给磁盘 KV 回读设置并发上限** · 提案。Qwen3.5-4B 在 L4 云盘上并发回读四份 588 MB 前缀，串行后平均首 token 延迟从 12.14 降到 7.72 秒，最后一个请求仍约 12 秒。选项默认关闭，高队深 NVMe 需另测。[实测与设备条件](https://github.com/vllm-project/vllm/pull/70902)",
+        "**SGLang 为 NIXL 缓存键加入流水级编号** · 修复待合入。多级流水线目前可能把不同层的 KV 写到同名 L3 页，命中后静默读错。补丁让各级独立寻址，同时兼容单级部署已有的数据。[变更与回归](https://github.com/sgl-project/sglang/pull/54231)",
+        "**tokenspeed 在请求结束时启动共享 L2 回写** · 已合入。立即固定 GPU 源页，避免下轮接纳新请求时先把页驱逐，导致同一会话在下一轮重算前缀。[调度变更](https://github.com/lightseekorg/tokenspeed/pull/4011)",
+        "**分块复用 KV 可能拖长推理模型的答案** · 论文。4 个推理模型、3 个问答集上，8 种位置无关缓存方法在重算比例至多 20% 时普遍损失准确率，多数测试还生成更多 token。两种方法虽更早吐出首 token，整条请求却更晚完成。[实验](https://arxiv.org/abs/2611.41720v1)",
+        "**tokenspeed 逐项归还多模态接收槽** · 已合入。编码与预填充分离时，一张图的数据复制完成即可归还槽位。单请求图片数超过接收池大小时，双方仍能向前推进。[流控实现](https://github.com/lightseekorg/tokenspeed/pull/3948)",
+        "**SGLang 修正贪心请求的候选概率** · 修复待合入。相同 token、温度 0.5、top-k 为 1 时，邻居的采样设置曾让返回的 logprob 从 −0.144 漂到 −0.631。补丁保留原 token 选择，修正打分，影响依赖分数的评测与训练。[单请求与混批对照](https://github.com/sgl-project/sglang/pull/54454)",
+        "**tokenspeed 开始执行请求的思考预算** · 已合入。推理段达到预算后，语法约束强制生成结束标记，模型仍可继续输出答案或按 JSON Schema 作答。[实现](https://github.com/lightseekorg/tokenspeed/pull/3999)",
+        "**Dynamo 修正跨节点副本的部署规划** · 修复待合入。对由引擎内部管理 DP 的 vLLM worker，生成清单时保留实际 GPU 总数，避免把需要 16 张卡的实例压成单个 8 卡 Pod。[布局用例](https://github.com/ai-dynamo/dynamo/pull/19799)",
+        "**LMDeploy 让解码上下文并行留在注意力副本内** · 提案。PyTorch 后端可在同一副本内分片 KV，再与数据并行和专家并行组合，部署规划和 Ray 资源申请使用同一套卡数计算。[并行布局](https://github.com/InternLM/lmdeploy/pull/5230)",
+        "**Mooncake 缩小失联节点的阻塞范围** · 修复待合入。TENT 提交传输前先取远端描述符，再持批次锁，避免一个节点的 RPC 超时连带阻塞使用相同锁的其他传输。[变更](https://github.com/kvcache-ai/Mooncake/pull/6017)",
+        "**ReSQue 在问题到达前裁剪视频 KV** · 论文。用校准视频为每个注意力头学一条代表性查询，在线直接给已缓存的键打分。三个多模态骨干、四个问答集的 27 种长视频配置中，25 种准确率最优或并列最优。[论文](https://arxiv.org/abs/2611.41446v1)",
+        "**TALA 让循环 Transformer 的多次迭代共用 KV 基底** · 论文。每个 token 保留一份跨层基底，各阶段补一个小向量。等训练 token 的对照中，KV 约压缩 12 倍，这项收益依赖模型在预训练时学会共享。[论文](https://arxiv.org/abs/2611.39694)",
+        "**内核、硬件与端侧（10 条）**",
+        "**TorchTLX 接入 Inductor 的内核选择与融合** · 官方披露。显式设为 `allow` 后，TLX 模板参与自动调优。H100 示例把中间张量留在共享内存，省掉各 12 MiB 的写回和重读，单内核从 48.6 降到 36.5 µs。[TorchTLX](https://pytorch.org/blog/torchtlx/) · [TLX.ops 形状对照](https://pytorch.org/blog/tlx-ops-bridging-kernel-research-and-real-world-performance/)",
+        "**Millie 2 在 12 GB 内存手机上流式运行 177B 模型** · 论文实测。专家和注意力历史按需读入，提高已驻留块的选择优先级。作者在 iPhone 18 Pro 上测得短上下文解码 14.1 tok/s，百万 token 文档问答解码 9.9 tok/s。两项均为生成阶段速度。[论文](https://arxiv.org/abs/2611.41874v1)",
+        "**tokenspeed 的 QSA 长预填充直接读取 FP8 页** · 已合入。SM107、每 rank 24 个查询头和 2 个 KV 头，启用对应可选路径后，262K 上下文、16K 分块的预留区从 897.2 降至 192.0 MiB，端到端输出吞吐提高 1.64%。[内存与吞吐对照](https://github.com/lightseekorg/tokenspeed/pull/4010)",
+        "**tokenspeed 调整 FP8 稀疏注意力的默认后端** · 已合入。GB200 上，96 个查询头的 Prims-TS 预填充微基准快 1.96–2.17 倍，12 头、1K 预填充反而慢 23%。切换前需按实际头数复测。[形状对照](https://github.com/lightseekorg/tokenspeed/pull/4002)",
+        "**Kimi K3 的 MXFP4 专家预填充增加 CuTe DSL 后端** · tokenspeed 已合入。B300、8,192 token、均匀随机 top-16 路由下，单个路由专家层中位耗时从 6.00 降至 5.30 ms。计时不含路由选择、共享专家和集合通信。[分层计时](https://github.com/lightseekorg/tokenspeed/pull/4036)",
+        "**Kimi K3.1 在 AMD 八卡解码中合并跨卡操作** · 配套改动已合入。gfx950、TP8/DCP8 下，合并各 rank 的 top-k 候选，并把查询收集、值投影与归并分别收进内核。首个改动也修正了超过 2 GiB 的 FP8 键读取。[候选归并](https://github.com/lightseekorg/tokenspeed/pull/3976) · [查询与值路径](https://github.com/lightseekorg/tokenspeed/pull/3977)",
+        "**llama.cpp 扩大 Vulkan GQA 的 split-K 范围** · b12897 已发布。查询行数超过 tile 行数时仍可跨 KV 区间并行。W7800、RADV、关闭协作矩阵的受测形状中，批量解码吞吐最高为原来的 1.36 倍。[版本](https://github.com/ggml-org/llama.cpp/releases/tag/b12897) · [测量](https://github.com/ggml-org/llama.cpp/pull/32097)",
+        "**Maya 调整小显存卡上的热专家驻留** · v1.1.89 已发布。Inkling 2 Mini、51,200 上下文、关闭投机的单会话测试里，经 PCIe 取专家的 8 GB、10 GB 显存配置相对 v1.1.88 分别快 46%、74%。两档是同一卡限制显存的结果。[发行说明](https://github.com/mw00/project-maya/releases/tag/v1.1.89)",
+        "**PolyStrata 为 Inkling 2 Mini 切换默认草稿** · poly.8 已发布。CUDA 和 Metal 默认使用五层 DFlash2。作者在 M5 Ultra、IQ3_S 对话解码测得 156.2 tok/s，原 DSpark 为 120.0，关闭投机为 84.6。[版本与对照](https://github.com/simplexai-labs/PolyStrata/releases/tag/v0.2.20-poly.8)",
+        "**FlashInfer 按因果注意力工作量选择 cuDNN** · 提案。B200/B300 的半精度分页预填充按头维、页面大小和有效计算量选后端，短查询另加布局与长度门槛，减少不合适的自动分派。[选路条件与微基准](https://github.com/flashinfer-ai/flashinfer/pull/10235)",
+        "**强化学习与后训练（12 条）**",
+        "**Miles 修正 DeepSeek-V4.1 打包训练的跨样本读取** · 已合入。注意力、位置和 Engram 哈希现在都在样本边界重置。8 张 H200 上回放同一份 GSM8K 轨迹，四层模型的训练与采样 KL 从 1.133 降至 0.00298，单独处理样本的基线为 0.00301。[回放结果](https://github.com/radixark/miles/pull/4488)",
+        "**verl 默认启用去填充和动态批量** · 主线已合入。actor、ref、critic 和 rollout 的 logprob 计算改按有效 token 组批。升级旧配方时，需核对每卡 token 预算和实际微批形状。[默认配置变更](https://github.com/verl-project/verl/pull/8944)",
+        "**verl 默认启用硬件适配的融合交叉熵** · 主线已合入。自动模式在 NVIDIA GPU、Ascend 950 上选 TileLang，在 Ascend 910、AMD 和 XPU 上选 Triton。做跨版本数值或速度对照时可显式指定后端。[选路规则](https://github.com/verl-project/verl/pull/8926)",
+        "**verl 保留工具调用前的 MoE 路由** · 已合入。新一轮工具返回会触发历史对话的预填充，过去会覆盖早先记录的专家选择。现在 R3 回放能为早先各轮的 logprob 配回当时的路由。[修复](https://github.com/verl-project/verl/pull/8721)",
+        "**verl 打通 MI350/MI355 的 MXFP8 训练与采样** · 已合入。Qwen3-30B-A3B 在 4 张 MI355X 上跑 50 步 GRPO，第 2–50 步平均耗时从 BF16 的 339.3 降至 334.2 秒。采样变快，actor 更新略慢。[配方与两组运行记录](https://github.com/verl-project/verl/pull/8880)",
+        "**verl 的昇腾 rollout 支持单机多组预填充与解码** · 已合入。单机 16 张昇腾卡可组成 TP4 的 2P2D，两个预填充入口共用路由，各训练 rank 能找到对应的权重传输端点。解码侧按轮询选择。[布局与实现](https://github.com/verl-project/verl/pull/8686)",
+        "**TRL 将 CPU 卸载权重移回 GPU 再做全收集** · 已合入。异步训练器同步权重到 vLLM 时，FSDP2 分片可走 NCCL，省去先在主机用 Gloo 拼整层再搬上 GPU 的开销。[同步路径](https://github.com/huggingface/trl/pull/8678)",
+        "**TRL 修正异步采样越跑越远的问题** · 已合入。GRPO 和异步蒸馏只按实际用于训练的 token 计算下一轮预取额度，过期样本被丢弃后不会再把额度推高。[变更](https://github.com/huggingface/trl/pull/8677)",
+        "**OpenRLHF 在投影前分块，降低长轨迹打分显存** · 提案。两张 72 GB RTX PRO 5000、Qwen3.5-2B、ZeRO-3、每卡 32K token，块长 512 让每卡峰值从前一优化方案的 50.23 降至 26.20 GiB，第二步耗时从 5.00 增至 5.42 秒。[显存与时间](https://github.com/OpenRLHF/OpenRLHF/pull/1469)",
+        "**Sampler Replay 让训练器回放采样器的计算** · 论文。训练前向复用采样时的隐状态、logits 和专家路由，对量化或权重滞后造成的训练偏差做校正。只回放 logits 对应既有的分数中心化方法。[方法与实验](https://arxiv.org/abs/2611.41862v1)",
+        "**SpecZip 压缩离线训练草稿模型的隐状态** · 今日 HF 论文补收。按主成分方差分配比特，四个目标模型上将 34–55 TB 缓存压至 2.2–3.4 TB，训练出的 DFlash 保留 BF16 缓存基线 99%–101% 的平均接受长度。[论文](https://arxiv.org/abs/2611.35534)",
+        "**SuffiCE 为长轨迹的上下文摘要单独打分** · 论文。延迟应用摘要，先保留完整上下文下的后续动作，再比较压缩前后这些动作的似然，为摘要提供局部奖励，区分摘要遗漏与后续决策失误。[方法与实验](https://arxiv.org/abs/2611.41420v1)",
+        "**开源模型与权重（4 条）**",
+        "**Ai2 发布 DR Tulu 2 4B** · Apache 2.0 权重可直接下载。团队在可重放的本地搜索环境中直接对 Qwen3.5-4B 做 RL，训练上下文为 128K，单条轨迹最多 150 次工具调用。随附检索环境和数据，可复测长轨迹成本。[公告](https://huggingface.co/blog/allenai/dr-tulu2) · [模型卡与权重](https://huggingface.co/allenai/DR-Tulu2-4B)",
+        "**Mistral 发布 Clipstral 多模态嵌入模型** · 11 月 30 日公告，Apache 2.0 权重可直接下载。1.24B 参数把原生分辨率图像、视频和多语文本映射到同一向量空间，一份索引可供不同模态交叉检索。[公告与评测](https://mistral.ai/news/mistral-multimodal-embed/) · [权重](https://huggingface.co/mistralai/Mistral-Multimodal-Embed-1B)",
+        "**百度发布 Unlimited-SVG** · MIT 权重可直接下载。支持把 2,048 × 2,048 图像编码为 1,024 个视觉 token，再逐步生成可编辑 SVG。每步激活约 0.5B 参数，完整 BF16 权重文件为 6.67 GB。[模型卡](https://huggingface.co/baidu/Unlimited-SVG) · [权重文件](https://huggingface.co/baidu/Unlimited-SVG/tree/main)",
+        "**T-Tech 发布 T-Decision-1 五档决策模型** · 0.8B 至 27B 均为可直接下载的 Apache 2.0 权重。适配器只在答案首位置给调用方提供的标签打分，能向英俄语分类或路由服务返回候选概率。[官方发布与后端配置](https://huggingface.co/blog/t-tech/t-decision-1) · [27B 权重](https://huggingface.co/t-tech/T-Decision-1-27B)"
+      ]
+    },
+    {
+      "id": "coverage",
+      "title": {
+        "zh": "采集说明",
+        "en": "Coverage"
+      },
+      "blocks": [
+        "核心盘从 11 月 29 日起取增量，PR 状态核至 12 月 1 日美西上午。Reddit RSS 返回 404。已按公告补核预先建仓的权重，同一发布的尺寸、代码和测量合并计数。"
+      ]
+    }
+  ]
+}

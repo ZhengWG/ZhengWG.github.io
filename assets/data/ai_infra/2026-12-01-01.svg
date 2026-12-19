@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="704" height="308" viewBox="0 0 704 308" role="img" aria-labelledby="title desc">
+  <title id="title">一段 40 token 的预填充，草稿侧在哪里分配实页</title>
+  <desc id="desc">每页 4 token，加一个前瞻位置。整段分配占用页 0 至 10，尾部分配只占用页 7 至 10。</desc>
+  <rect x="0" y="0" width="704" height="308" rx="14" fill="#f5f8fa" />
+  <text x="24" y="38" font-family="PingFang SC, sans-serif" font-size="24" font-weight="600" fill="#173247" text-anchor="start">同一段预填充，草稿侧需要分配几页？</text>
+  <text x="24" y="68" font-family="PingFang SC, sans-serif" font-size="16" font-weight="400" fill="#173247" text-anchor="start">回归用例  ·  40 个目标 token ＋ 1 个前瞻位置  ·  每页 4 个位置</text>
+  <text x="24" y="111" font-family="PingFang SC, sans-serif" font-size="15" font-weight="400" fill="#173247" text-anchor="start">逻辑页号</text>
+  <text x="170" y="111" font-family="PingFang SC, sans-serif" font-size="15" font-weight="400" fill="#173247" text-anchor="middle">0</text>
+  <text x="218" y="111" font-family="PingFang SC, sans-serif" font-size="15" font-weight="400" fill="#173247" text-anchor="middle">1</text>
+  <text x="266" y="111" font-family="PingFang SC, sans-serif" font-size="15" font-weight="400" fill="#173247" text-anchor="middle">2</text>
+  <text x="314" y="111" font-family="PingFang SC, sans-serif" font-size="15" font-weight="400" fill="#173247" text-anchor="middle">3</text>
+  <text x="362" y="111" font-family="PingFang SC, sans-serif" font-size="15" font-weight="400" fill="#173247" text-anchor="middle">4</text>
+  <text x="410" y="111" font-family="PingFang SC, sans-serif" font-size="15" font-weight="400" fill="#173247" text-anchor="middle">5</text>
+  <text x="458" y="111" font-family="PingFang SC, sans-serif" font-size="15" font-weight="400" fill="#173247" text-anchor="middle">6</text>
+  <text x="506" y="111" font-family="PingFang SC, sans-serif" font-size="15" font-weight="400" fill="#173247" text-anchor="middle">7</text>
+  <text x="554" y="111" font-family="PingFang SC, sans-serif" font-size="15" font-weight="400" fill="#173247" text-anchor="middle">8</text>
+  <text x="602" y="111" font-family="PingFang SC, sans-serif" font-size="15" font-weight="400" fill="#173247" text-anchor="middle">9</text>
+  <text x="650" y="111" font-family="PingFang SC, sans-serif" font-size="15" font-weight="400" fill="#173247" text-anchor="middle">10</text>
+  <text x="24" y="152" font-family="PingFang SC, sans-serif" font-size="18" font-weight="600" fill="#173247" text-anchor="start">整段分配</text>
+  <rect x="150" y="128" width="40" height="32" rx="4" fill="#42647a" />
+  <rect x="198" y="128" width="40" height="32" rx="4" fill="#42647a" />
+  <rect x="246" y="128" width="40" height="32" rx="4" fill="#42647a" />
+  <rect x="294" y="128" width="40" height="32" rx="4" fill="#42647a" />
+  <rect x="342" y="128" width="40" height="32" rx="4" fill="#42647a" />
+  <rect x="390" y="128" width="40" height="32" rx="4" fill="#42647a" />
+  <rect x="438" y="128" width="40" height="32" rx="4" fill="#42647a" />
+  <rect x="486" y="128" width="40" height="32" rx="4" fill="#42647a" />
+  <rect x="534" y="128" width="40" height="32" rx="4" fill="#42647a" />
+  <rect x="582" y="128" width="40" height="32" rx="4" fill="#42647a" />
+  <rect x="630" y="128" width="40" height="32" rx="4" fill="#42647a" />
+  <text x="650" y="151" font-family="PingFang SC, sans-serif" font-size="14" font-weight="600" fill="#ffffff" text-anchor="middle">＋1</text>
+  <text x="24" y="204" font-family="PingFang SC, sans-serif" font-size="18" font-weight="600" fill="#173247" text-anchor="start">尾部分配</text>
+  <rect x="150" y="180" width="40" height="32" rx="4" fill="#dce4e9" />
+  <rect x="198" y="180" width="40" height="32" rx="4" fill="#dce4e9" />
+  <rect x="246" y="180" width="40" height="32" rx="4" fill="#dce4e9" />
+  <rect x="294" y="180" width="40" height="32" rx="4" fill="#dce4e9" />
+  <rect x="342" y="180" width="40" height="32" rx="4" fill="#dce4e9" />
+  <rect x="390" y="180" width="40" height="32" rx="4" fill="#dce4e9" />
+  <rect x="438" y="180" width="40" height="32" rx="4" fill="#dce4e9" />
+  <rect x="486" y="180" width="40" height="32" rx="4" fill="#08796f" />
+  <rect x="534" y="180" width="40" height="32" rx="4" fill="#08796f" />
+  <rect x="582" y="180" width="40" height="32" rx="4" fill="#08796f" />
+  <rect x="630" y="180" width="40" height="32" rx="4" fill="#08796f" />
+  <text x="650" y="203" font-family="PingFang SC, sans-serif" font-size="14" font-weight="600" fill="#ffffff" text-anchor="middle">＋1</text>
+  <text x="24" y="248" font-family="PingFang SC, sans-serif" font-size="17" font-weight="600" fill="#173247" text-anchor="start">尾部 ＝ 8 个窗口位置 ＋ 2 个在途草稿位置。</text>
+  <text x="24" y="277" font-family="PingFang SC, sans-serif" font-size="15" font-weight="400" fill="#173247" text-anchor="start">首个实页号 ＝ ⌊(40 − 10) / 4⌋ ＝ 7。页 7–10 占 4 页，前 7 页保持空映射。</text>
+</svg>
