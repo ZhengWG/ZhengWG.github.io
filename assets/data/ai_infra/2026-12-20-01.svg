@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 740 312" role="img" aria-labelledby="title desc" font-family="sans-serif">
+  <title id="title">等待请求 B 的 KV 可以在何时回填</title>
+  <desc id="desc">演算示例。两条流都先等旧写入结束。主线的回填等请求 A 前向结束，八加三共十一毫秒。提案让专用 DMA 在 A 前向期间回填，两项在八毫秒内结束。占用计算单元的拷贝仍串行。</desc>
+  <rect width="740" height="312" rx="14" fill="#f4f7fa"/>
+  <text x="24" y="35" font-size="22" font-weight="bold" fill="#152d40">前向开始前，哪些 KV 写入还得等？</text>
+  <text x="24" y="65" font-size="16" fill="#425669">演算示例 · 旧写入完成后计时，忽略主机提交开销</text>
+  <text x="24" y="117" font-size="17" fill="#162f45">主线</text>
+  <rect x="177" y="89" width="352" height="42" rx="5" fill="#254f72"/>
+  <text x="353" y="116" text-anchor="middle" font-size="16" fill="white">请求 A 前向 · 8 ms</text>
+  <rect x="529" y="89" width="132" height="42" rx="5" fill="#16796b"/>
+  <text x="595" y="116" text-anchor="middle" font-size="16" fill="white">B 回填 · 3 ms</text>
+  <text x="24" y="174" font-size="17" fill="#162f45">提案 · 计算流</text>
+  <rect x="177" y="146" width="352" height="42" rx="5" fill="#254f72"/>
+  <text x="353" y="173" text-anchor="middle" font-size="16" fill="white">请求 A 前向 · 8 ms</text>
+  <text x="24" y="220" font-size="17" fill="#162f45">提案 · DMA</text>
+  <rect x="177" y="193" width="132" height="42" rx="5" fill="#16796b"/>
+  <text x="243" y="220" text-anchor="middle" font-size="16" fill="white">B 回填 · 3 ms</text>
+  <path d="M177 245H661 M177 240V251 M309 240V251 M529 240V251 M661 240V251" fill="none" stroke="#586d7e" stroke-width="2"/>
+  <text x="177" y="270" text-anchor="middle" font-size="15" fill="#243a4d">0</text>
+  <text x="309" y="270" text-anchor="middle" font-size="15" fill="#243a4d">3</text>
+  <text x="529" y="270" text-anchor="middle" font-size="15" fill="#243a4d">8</text>
+  <text x="661" y="270" text-anchor="middle" font-size="15" fill="#243a4d">11 ms</text>
+  <text x="24" y="297" font-size="15" fill="#425669">若回填内核也需要 GPU 计算单元，提案保留上方的串行顺序。</text>
+</svg>

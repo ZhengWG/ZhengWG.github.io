@@ -1,8 +1,13 @@
 {
   "schema_version": 1,
-  "latest": "2026-12-19",
+  "latest": "2026-12-20",
   "language": "zh-Hans",
   "reports": [
+    {
+      "date": "2026-12-20",
+      "file": "2026-12-20.json",
+      "items": 46
+    },
     {
       "date": "2026-12-19",
       "file": "2026-12-19.json",
@@ -67,14 +72,19 @@
       "date": "2026-12-02",
       "file": "2026-12-02.json",
       "items": 48
-    },
-    {
-      "date": "2026-12-01",
-      "file": "2026-12-01.json",
-      "items": 47
     }
   ],
   "repos": [
+    {
+      "repo": "PrimeIntellect-ai/prime-rl",
+      "prs": true,
+      "releases": true
+    },
+    {
+      "repo": "HawkBearPig/dgpp",
+      "prs": true,
+      "releases": true
+    },
     {
       "repo": "addiesam/qvb8",
       "prs": false,
