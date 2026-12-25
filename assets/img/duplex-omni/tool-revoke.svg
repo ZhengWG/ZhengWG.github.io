@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 420" role="img" aria-labelledby="title desc">
+  <title id="title">后台任务必须可作废：周五查询在用户改口后被丢掉</title>
+  <desc id="desc">用户先要周五，call A 出门查余位；用户改口周六；call A 的成功回执回来后按世代号丢弃。</desc>
+  <defs>
+    <style>.t{font-family:ui-sans-serif,system-ui,"PingFang SC","Noto Sans SC",sans-serif}</style>
+    <linearGradient id="paper" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fbfbf8"/><stop offset="1" stop-color="#f2f2ec"/>
+    </linearGradient>
+    <filter id="card" x="-4%" y="-8%" width="108%" height="124%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3.5" flood-color="#202622" flood-opacity="0.07"/>
+    </filter>
+  </defs>
+  <rect width="920" height="420" fill="url(#paper)"/>
+  <text class="t" x="32" y="32" font-size="18" font-weight="700" fill="#202622">后台任务必须能作废。HTTP 请求并不知道会话已经换代。</text>
+  <text class="t" x="32" y="52" font-size="12" fill="#676d67">改期电话：查周五余位还在跑，人已经改口要周六。</text>
+
+  <line x1="72" y1="210" x2="848" y2="210" stroke="#e6e4de" stroke-width="3" stroke-linecap="round"/>
+  <line x1="120" y1="210" x2="780" y2="210" stroke="#c9c4ee" stroke-width="6" stroke-linecap="round" opacity="0.35"/>
+  <text class="t" x="460" y="202" text-anchor="middle" font-size="10" fill="#534ab7">call A 仍在飞</text>
+
+  <g filter="url(#card)">
+    <rect x="40" y="76" width="168" height="86" rx="12" fill="#fff" stroke="#d5d1ef"/>
+  </g>
+  <circle cx="120" cy="210" r="9" fill="#534ab7" stroke="#fff" stroke-width="3"/>
+  <text class="t" x="124" y="102" text-anchor="middle" font-size="12" font-weight="650" fill="#534ab7">1. Capture</text>
+  <text class="t" x="124" y="122" text-anchor="middle" font-size="11" fill="#4338ca">「改到周五」</text>
+  <text class="t" x="124" y="140" text-anchor="middle" font-size="11" fill="#676d67">冻在 Work Item 上</text>
+
+  <g filter="url(#card)">
+    <rect x="256" y="76" width="168" height="86" rx="12" fill="#fff" stroke="#efd3b0"/>
+  </g>
+  <circle cx="340" cy="210" r="9" fill="#b45309" stroke="#fff" stroke-width="3"/>
+  <text class="t" x="340" y="102" text-anchor="middle" font-size="12" font-weight="650" fill="#c2410c">2. Dispatch</text>
+  <text class="t" x="340" y="122" text-anchor="middle" font-size="11" fill="#9a3412">call_id = A</text>
+  <text class="t" x="340" y="140" text-anchor="middle" font-size="11" fill="#676d67">去查周五余位</text>
+
+  <g filter="url(#card)">
+    <rect x="472" y="76" width="168" height="86" rx="12" fill="#fff" stroke="#e8cfc6"/>
+  </g>
+  <circle cx="556" cy="210" r="9" fill="#993c1d" stroke="#fff" stroke-width="3"/>
+  <text class="t" x="556" y="102" text-anchor="middle" font-size="12" font-weight="650" fill="#993c1d">3. 改口</text>
+  <text class="t" x="556" y="122" text-anchor="middle" font-size="11" fill="#993c1d">「不对，周六」</text>
+  <text class="t" x="556" y="140" text-anchor="middle" font-size="11" fill="#676d67">epoch 往前推</text>
+
+  <g filter="url(#card)">
+    <rect x="688" y="76" width="192" height="86" rx="12" fill="#fff" stroke="#b7ddd4"/>
+  </g>
+  <circle cx="784" cy="210" r="9" fill="#0f766e" stroke="#fff" stroke-width="3"/>
+  <text class="t" x="784" y="102" text-anchor="middle" font-size="12" font-weight="650" fill="#0f766e">4. Return · 作废</text>
+  <text class="t" x="784" y="122" text-anchor="middle" font-size="11" fill="#0f766e">A 的成功回执回来</text>
+  <text class="t" x="784" y="140" text-anchor="middle" font-size="11" fill="#676d67">按世代号丢掉</text>
+  <line x1="748" y1="198" x2="820" y2="222" stroke="#993c1d" stroke-width="2"/>
+  <line x1="748" y1="222" x2="820" y2="198" stroke="#993c1d" stroke-width="2"/>
+
+  <g filter="url(#card)">
+    <rect x="40" y="248" width="840" height="144" rx="14" fill="#fff" stroke="#e6e4de"/>
+  </g>
+  <rect x="40" y="248" width="8" height="144" rx="4" fill="#0f766e"/>
+  <text class="t" x="64" y="280" font-size="13" font-weight="650" fill="#202622">框架挡住旧生成 · 应用还要挡住旧副作用</text>
+  <text class="t" x="64" y="306" font-size="12" fill="#676d67">输入在工具执行期间继续走，会话不能因为一次 HTTP 变成半双工。</text>
+  <text class="t" x="64" y="328" font-size="12" fill="#676d67">结果按 call 匹配；重复和迟到的 function_call_output 被拒绝；客户端可以 function_call.cancel。</text>
+  <text class="t" x="64" y="356" font-size="12" fill="#0f766e">Skydive 如果改口之后还去点旧菜单，就是这条链路断了。</text>
+</svg>

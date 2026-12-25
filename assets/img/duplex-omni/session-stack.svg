@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 580" role="img" aria-labelledby="title desc">
+  <title id="title">vLLM-Omni 统一全双工：一层会话，两种执行</title>
+  <desc id="desc">传输层、会话权威、模型插件和多阶段推理分开。Native 与 Turn-based 共用同一套 DuplexEngineSession。</desc>
+  <defs>
+    <style>.t{font-family:ui-sans-serif,system-ui,"PingFang SC","Noto Sans SC",sans-serif}</style>
+    <linearGradient id="paper" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fbfbf8"/><stop offset="1" stop-color="#f2f2ec"/>
+    </linearGradient>
+    <filter id="card" x="-2%" y="-4%" width="104%" height="110%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3.5" flood-color="#202622" flood-opacity="0.06"/>
+    </filter>
+    <marker id="arrD" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0 1.2 L9 5 L0 8.8 z" fill="#676d67"/>
+    </marker>
+  </defs>
+  <rect width="920" height="580" fill="url(#paper)"/>
+  <text class="t" x="32" y="34" font-size="18" font-weight="700" fill="#202622">一层会话权威 · 两种执行模式</text>
+  <text class="t" x="32" y="54" font-size="12" fill="#676d67">RFC 7181：serving 只做传输；会话状态只活在 engine 里的 DuplexEngineSession</text>
+
+  <g filter="url(#card)">
+    <rect x="28" y="72" width="424" height="72" rx="12" fill="#fff" stroke="#e6e4de"/>
+  </g>
+  <g filter="url(#card)">
+    <rect x="468" y="72" width="424" height="72" rx="12" fill="#fff" stroke="#e6e4de"/>
+  </g>
+  <text class="t" x="44" y="96" font-size="12" font-weight="650" fill="#202622">WebSocket 客户端</text>
+  <text class="t" x="44" y="114" font-size="11" fill="#676d67">/v1/realtime?duplex=1  ·  alias /v1/duplex</text>
+  <text class="t" x="44" y="130" font-size="11" fill="#676d67">OpenAI Realtime 事件名 + 视频 / 播放 ACK / resume</text>
+  <text class="t" x="484" y="96" font-size="12" font-weight="650" fill="#202622">进程内 Python</text>
+  <text class="t" x="484" y="114" font-size="11" fill="#676d67">InlineDuplexClient → DuplexSessionHandle</text>
+  <text class="t" x="484" y="130" font-size="11" fill="#676d67">submit(DuplexCommand) / events() → DuplexEvent</text>
+
+  <line x1="460" y1="144" x2="460" y2="162" stroke="#676d67" stroke-width="1.4" marker-end="url(#arrD)"/>
+
+  <g filter="url(#card)">
+    <rect x="28" y="166" width="864" height="60" rx="12" fill="#eeedfe" stroke="#c9c4ee"/>
+  </g>
+  <rect x="28" y="166" width="8" height="60" rx="4" fill="#534ab7"/>
+  <text class="t" x="48" y="190" font-size="12" font-weight="650" fill="#534ab7">Transport · OmniDuplexSessionHandler（薄）</text>
+  <text class="t" x="48" y="208" font-size="11" fill="#4338ca">编解码、attachment / resume token / replay journal。不持有会话状态。</text>
+
+  <line x1="460" y1="226" x2="460" y2="244" stroke="#676d67" stroke-width="1.4" marker-end="url(#arrD)"/>
+
+  <g filter="url(#card)">
+    <rect x="28" y="248" width="864" height="176" rx="12" fill="#f7fffc" stroke="#b7ddd4"/>
+  </g>
+  <rect x="28" y="248" width="8" height="176" rx="4" fill="#0f766e"/>
+  <text class="t" x="48" y="272" font-size="12" font-weight="650" fill="#0f766e">Engine · 唯一会话权威</text>
+  <rect x="48" y="286" width="250" height="116" rx="10" fill="#fff" stroke="#d7ebe4"/>
+  <text class="t" x="62" y="310" font-size="12" font-weight="650" fill="#202622">DuplexSessionManager</text>
+  <text class="t" x="62" y="330" font-size="11" fill="#676d67">准入 · 反压 · lease reaper</text>
+  <text class="t" x="62" y="348" font-size="11" fill="#676d67">open / close / resume / dispatch</text>
+  <text class="t" x="62" y="366" font-size="11" fill="#676d67">replica_policy: least_sessions</text>
+  <rect x="314" y="286" width="280" height="116" rx="10" fill="#fff" stroke="#d7ebe4"/>
+  <text class="t" x="328" y="310" font-size="12" font-weight="650" fill="#202622">DuplexSessionRunner × N</text>
+  <text class="t" x="328" y="330" font-size="11" fill="#676d67">一个 DuplexEngineSession</text>
+  <text class="t" x="328" y="348" font-size="11" fill="#676d67">有序 mailbox · epoch fence</text>
+  <text class="t" x="328" y="366" font-size="11" fill="#676d67">input / response / playback / history</text>
+  <rect x="610" y="286" width="260" height="116" rx="10" fill="#fff" stroke="#d7ebe4"/>
+  <text class="t" x="624" y="310" font-size="12" font-weight="650" fill="#202622">DuplexModelPlugin</text>
+  <text class="t" x="624" y="330" font-size="11" fill="#676d67">每个模型一个插件</text>
+  <text class="t" x="624" y="348" font-size="11" fill="#676d67">Native：LISTEN / SPEAK</text>
+  <text class="t" x="624" y="366" font-size="11" fill="#676d67">Turn：VAD commit + 历史</text>
+
+  <line x1="460" y1="424" x2="460" y2="442" stroke="#676d67" stroke-width="1.4" marker-end="url(#arrD)"/>
+
+  <g filter="url(#card)">
+    <rect x="28" y="446" width="864" height="112" rx="12" fill="#fff" stroke="#e6e4de"/>
+  </g>
+  <text class="t" x="48" y="470" font-size="12" font-weight="650" fill="#202622">Model stages · 按模型切分，不进会话状态机</text>
+  <rect x="48" y="484" width="250" height="52" rx="10" fill="#eeedfe" stroke="#c9c4ee"/>
+  <text class="t" x="173" y="506" text-anchor="middle" font-size="12" font-weight="650" fill="#534ab7">Thinker</text>
+  <text class="t" x="173" y="522" text-anchor="middle" font-size="11" fill="#4338ca">理解 · 文本 · 增量视觉</text>
+  <rect x="314" y="484" width="250" height="52" rx="10" fill="#eeedfe" stroke="#c9c4ee"/>
+  <text class="t" x="439" y="506" text-anchor="middle" font-size="12" font-weight="650" fill="#534ab7">Talker</text>
+  <text class="t" x="439" y="522" text-anchor="middle" font-size="11" fill="#4338ca">codec token · 多帧 decode</text>
+  <rect x="580" y="484" width="290" height="52" rx="10" fill="#eeedfe" stroke="#c9c4ee"/>
+  <text class="t" x="725" y="506" text-anchor="middle" font-size="12" font-weight="650" fill="#534ab7">Code2Wav / 单阶段音频头</text>
+  <text class="t" x="725" y="522" text-anchor="middle" font-size="11" fill="#4338ca">波形 · Haru 则 backbone+head+codec 同阶段</text>
+</svg>

@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 420" role="img" aria-labelledby="title desc">
+  <title id="title">Realtime Omni bottleneck moved from a decode step to stage handoff</title>
+  <desc id="desc">One Thinker for understanding, two Talker and two Code2Wav replicas, async chunked handoff. First audio waits on the slowest handoff.</desc>
+  <defs>
+    <style>.t{font-family:ui-sans-serif,system-ui,sans-serif}</style>
+    <linearGradient id="paper" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fbfbf8"/><stop offset="1" stop-color="#f2f2ec"/>
+    </linearGradient>
+    <filter id="card" x="-3%" y="-4%" width="106%" height="112%">
+      <feDropShadow dx="0" dy="3" stdDeviation="3.5" flood-color="#202622" flood-opacity="0.07"/>
+    </filter>
+    <marker id="arrT" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0 1.2 L9 5 L0 8.8 z" fill="#0f766e"/>
+    </marker>
+  </defs>
+  <rect width="920" height="420" fill="url(#paper)"/>
+  <text class="t" x="32" y="32" font-size="18" font-weight="700" fill="#202622">The bottleneck is the queue between stages, not one more GEMM</text>
+  <text class="t" x="32" y="52" font-size="12" fill="#676d67">Qwen3-Omni-30B-A3B · 3 GPUs · concurrency 64: 2.2 → 11.7 req/s, first audio 5884 → 632 ms.</text>
+
+  <g filter="url(#card)">
+    <rect x="24" y="74" width="220" height="214" rx="14" fill="#fff" stroke="#d5d1ef"/>
+  </g>
+  <rect x="24" y="74" width="8" height="214" rx="4" fill="#534ab7"/>
+  <text class="t" x="134" y="106" text-anchor="middle" font-size="14" font-weight="650" fill="#534ab7">Thinker × 1</text>
+  <rect x="44" y="122" width="180" height="28" rx="14" fill="#eeedfe"/>
+  <text class="t" x="134" y="141" text-anchor="middle" font-size="11" fill="#4338ca">Understanding bottleneck</text>
+  <text class="t" x="134" y="174" text-anchor="middle" font-size="11" fill="#676d67">Text · visual KV</text>
+  <text class="t" x="134" y="194" text-anchor="middle" font-size="11" fill="#676d67">APC + incremental window</text>
+  <text class="t" x="134" y="226" text-anchor="middle" font-size="11" fill="#534ab7">Best batch stays small</text>
+  <text class="t" x="134" y="246" text-anchor="middle" font-size="11" fill="#676d67">SLO is TTFT</text>
+
+  <line x1="244" y1="181" x2="292" y2="181" stroke="#0f766e" stroke-width="1.6" marker-end="url(#arrT)"/>
+  <rect x="248" y="148" width="44" height="28" rx="8" fill="#e1f5ee"/>
+  <text class="t" x="270" y="166" text-anchor="middle" font-size="9" fill="#0f766e">Chunk</text>
+
+  <g filter="url(#card)">
+    <rect x="296" y="74" width="276" height="214" rx="14" fill="#fff" stroke="#b7ddd4"/>
+  </g>
+  <rect x="296" y="74" width="8" height="214" rx="4" fill="#0f766e"/>
+  <text class="t" x="434" y="106" text-anchor="middle" font-size="14" font-weight="650" fill="#0f766e">Talker × 2</text>
+  <rect x="316" y="124" width="108" height="56" rx="10" fill="#e1f5ee" stroke="#9dcec3"/>
+  <text class="t" x="370" y="146" text-anchor="middle" font-size="11" font-weight="650" fill="#0f766e">replica 0</text>
+  <text class="t" x="370" y="164" text-anchor="middle" font-size="10" fill="#676d67">codec tokens</text>
+  <rect x="436" y="124" width="108" height="56" rx="10" fill="#e1f5ee" stroke="#9dcec3"/>
+  <text class="t" x="490" y="146" text-anchor="middle" font-size="11" font-weight="650" fill="#0f766e">replica 1</text>
+  <text class="t" x="490" y="164" text-anchor="middle" font-size="10" fill="#676d67">multi-frame decode</text>
+  <text class="t" x="434" y="210" text-anchor="middle" font-size="11" fill="#0f766e">Streaming bottleneck</text>
+  <text class="t" x="434" y="232" text-anchor="middle" font-size="11" fill="#676d67">One replica can stall the session</text>
+
+  <line x1="572" y1="181" x2="620" y2="181" stroke="#0f766e" stroke-width="1.6" marker-end="url(#arrT)"/>
+  <rect x="576" y="148" width="44" height="28" rx="8" fill="#e1f5ee"/>
+  <text class="t" x="598" y="166" text-anchor="middle" font-size="9" fill="#0f766e">Output</text>
+
+  <g filter="url(#card)">
+    <rect x="624" y="74" width="272" height="214" rx="14" fill="#fff" stroke="#efd3b0"/>
+  </g>
+  <rect x="624" y="74" width="8" height="214" rx="4" fill="#c2410c"/>
+  <text class="t" x="760" y="106" text-anchor="middle" font-size="14" font-weight="650" fill="#c2410c">Code2Wav × 2</text>
+  <rect x="644" y="124" width="108" height="56" rx="10" fill="#fff4e6" stroke="#efd3b0"/>
+  <text class="t" x="698" y="146" text-anchor="middle" font-size="11" font-weight="650" fill="#c2410c">replica 0</text>
+  <text class="t" x="698" y="164" text-anchor="middle" font-size="10" fill="#676d67">waveform</text>
+  <rect x="764" y="124" width="108" height="56" rx="10" fill="#fff4e6" stroke="#efd3b0"/>
+  <text class="t" x="818" y="146" text-anchor="middle" font-size="11" font-weight="650" fill="#c2410c">replica 1</text>
+  <text class="t" x="818" y="164" text-anchor="middle" font-size="10" fill="#676d67">batch / Graph</text>
+  <text class="t" x="760" y="210" text-anchor="middle" font-size="11" fill="#c2410c">First packet the user hears</text>
+  <text class="t" x="760" y="232" text-anchor="middle" font-size="11" fill="#676d67">Waits on the slowest handoff</text>
+
+  <g filter="url(#card)">
+    <rect x="24" y="306" width="872" height="88" rx="14" fill="#fff" stroke="#e6e4de"/>
+  </g>
+  <text class="t" x="460" y="336" text-anchor="middle" font-size="13" font-weight="650" fill="#202622">CUDA Graph is still required, but a graph is inside a stage</text>
+  <text class="t" x="460" y="358" text-anchor="middle" font-size="12" fill="#676d67">What is worth spending time on has moved to queues between stages plus session scheduling.</text>
+  <text class="t" x="460" y="376" text-anchor="middle" font-size="12" fill="#676d67">Same sentence as PD disaggregation, with Thinker / Talker / Code2Wav as the stage names.</text>
+</svg>
