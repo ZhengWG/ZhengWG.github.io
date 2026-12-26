@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 336" width="760" height="336">
+  <rect width="760" height="336" fill="#f6f8fa" />
+  <text x="28" y="39" font-size="23" font-weight="bold" font-family="sans-serif" fill="#172e41">远端恢复时，一个 rank 要读哪几段？</text>
+    <text x="28" y="68" font-size="15" font-family="sans-serif" fill="#172e41">单测节选 · 同一个分片文件的前 600 字节 · 允许合并的间隔为 64 字节</text>
+    <text x="75" y="110" font-size="16" font-family="sans-serif" fill="#172e41">文件偏移（字节）</text>
+    <text x="75" y="140" font-family="sans-serif" fill="#172e41" font-size="14" text-anchor="middle">0</text><text x="175" y="140" font-family="sans-serif" fill="#172e41" font-size="14" text-anchor="middle">100</text><text x="325" y="140" font-family="sans-serif" fill="#172e41" font-size="14" text-anchor="middle">250</text><text x="375" y="140" font-family="sans-serif" fill="#172e41" font-size="14" text-anchor="middle">300</text><text x="425" y="140" font-family="sans-serif" fill="#172e41" font-size="14" text-anchor="middle">350</text><text x="575" y="140" font-family="sans-serif" fill="#172e41" font-size="14" text-anchor="middle">500</text><text x="675" y="140" font-family="sans-serif" fill="#172e41" font-size="14" text-anchor="middle">600</text>
+    <rect x="75" y="151" width="600" height="38" fill="#dce1e6" font-family="sans-serif" />
+    <rect x="75" y="151" width="100" height="38" fill="#116959" font-family="sans-serif" />
+    <rect x="176" y="151" width="149" height="38" fill="#197767" font-family="sans-serif" />
+    <rect x="375" y="151" width="50" height="38" fill="#116959" font-family="sans-serif" />
+    <rect x="575" y="151" width="100" height="38" fill="#116959" font-family="sans-serif" />
+    <text x="125" y="176" font-family="sans-serif" fill="white" font-size="16" text-anchor="middle">A</text><text x="250" y="176" font-family="sans-serif" fill="white" font-size="16" text-anchor="middle">B</text><text x="400" y="176" font-family="sans-serif" fill="white" font-size="16" text-anchor="middle">C</text><text x="625" y="176" font-family="sans-serif" fill="white" font-size="16" text-anchor="middle">D</text><text x="350" y="176" font-family="sans-serif" fill="#172e41" font-size="14" text-anchor="middle">50</text><text x="500" y="176" font-family="sans-serif" fill="#172e41" font-size="14" text-anchor="middle">间隔 150</text><path d="M75 203v8h350v-8 M575 203v8h100v-8" fill="none" stroke="#146859" stroke-width="3" font-family="sans-serif" />
+    <text x="250" y="237" font-size="15" text-anchor="middle" font-family="sans-serif" fill="#172e41">读 350 字节，含 50 字节间隔</text>
+    <text x="625" y="237" font-size="15" text-anchor="middle" font-family="sans-serif" fill="#172e41">另读 100 字节</text>
+    <rect x="28" y="258" width="704" height="57" fill="#e3eef0" rx="6" font-family="sans-serif" />
+    <text x="48" y="282" font-size="16" font-family="sans-serif" fill="#172e41">四段有效数据共 400 字节。两次范围读取共取 450 字节，跳过中间 150 字节。</text>
+    <text x="48" y="304" font-size="14" font-family="sans-serif" fill="#172e41">同一块 A 在计划中被请求两次，共用一次读取。绿色表示所需数据。</text>
+  </svg>

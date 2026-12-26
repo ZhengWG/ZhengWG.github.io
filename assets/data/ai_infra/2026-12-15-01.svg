@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="352" viewBox="0 0 760 352" role="img" aria-labelledby="title desc" font-family="PingFang SC, Helvetica, sans-serif">
+  <title id="title">同一笔专家投影，TP8 的两种分块</title>
+  <desc id="desc">gpt-oss-120B 每卡处理 360 个有效 K 元素。重排布局将宽度补到 512，步幅布局补到 384。色条共用刻度，并在 360 个元素处对齐。</desc>
+  <rect x="0" y="0" width="760" height="352" rx="16" fill="#f6f8fb"/>
+  <text x="30" y="43" font-size="25" font-weight="700" fill="#182b41">同一笔专家投影，TP8 要多算多少填充？</text>
+  <text x="30" y="77" font-size="18" fill="#36465c">gpt-oss-120B 下投影：K = 2880 ÷ 8 = 360 个元素 / 卡</text>
+  <text x="174" y="118" text-anchor="middle" font-size="15" fill="#536479">0</text>
+  <text x="534" y="118" text-anchor="middle" font-size="15" font-weight="700" fill="#174b6e">360</text>
+  <text x="686" y="118" text-anchor="middle" font-size="15" fill="#536479">512</text>
+  <path d="M174 128 H686 M174 125 V133 M534 125 V133 M686 125 V133" fill="none" stroke="#8c9baa"/>
+  <text x="30" y="170" font-size="17" font-weight="700" fill="#182b41">重排布局</text>
+  <rect x="174" y="145" width="360" height="38" fill="#245d78"/>
+  <text x="354" y="170" text-anchor="middle" font-size="17" fill="#ffffff">有效 360</text>
+  <rect x="534" y="145" width="152" height="38" fill="#eec48b"/>
+  <text x="610" y="170" text-anchor="middle" font-size="17" fill="#442f13">填充 152</text>
+  <text x="174" y="207" font-size="15" fill="#43566d">1 块 × 512 = 512</text>
+  <text x="30" y="251" font-size="17" font-weight="700" fill="#182b41">步幅布局</text>
+  <rect x="174" y="226" width="360" height="38" fill="#245d78"/>
+  <text x="354" y="251" text-anchor="middle" font-size="17" fill="#ffffff">有效 360</text>
+  <rect x="534" y="226" width="24" height="38" fill="#eec48b"/>
+  <text x="570" y="251" font-size="17" fill="#61451f">填充 24</text>
+  <text x="174" y="288" font-size="15" fill="#43566d">3 块 × 128 = 384</text>
+  <path d="M30 304 H730" stroke="#c4cdd6"/>
+  <text x="30" y="331" font-size="16" fill="#36465c">按实测分块演算。两行使用同一 K 轴，每卡每次少填充 128 个元素。</text>
+</svg>

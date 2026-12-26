@@ -1,0 +1,94 @@
+{
+  "date": "2026-12-19",
+  "language": "zh-Hans",
+  "sections": [
+    {
+      "id": "highlights",
+      "title": {
+        "zh": "今日要点",
+        "en": "Highlights"
+      },
+      "blocks": [
+        "H200 与 GB200 混用做强化学习时，可以先用同一批 token 验证两端的前向结果，再决定值得为逐位一致付出多少算力。vLLM 在完整的 552B DeepSeek-V4.1-Flash 上比较了 480 份全词表输出，全部逐位相同。代价随并发放大。八张 GB200、总并发 512 的纯解码测试中，每个输出 token 从 13.77 增至 34.14 毫秒。调配混合集群还需实测每轮采样加训练的总耗时。[跨架构验证与服务基准](https://vllm.ai/blog/2026-12-18-zero-mismatch-gb200-h200-deepseek-v41)"
+      ]
+    },
+    {
+      "id": "deep_read",
+      "title": {
+        "zh": "技术深读",
+        "en": "Technical deep dives"
+      },
+      "blocks": [
+        "**同一个 token 在 H200 上采样、到 GB200 上重算，怎样让两端看到相同的概率？** · vLLM 团队公开了实验分支。在 DeepSeek-V4.1-Flash 上，两代 GPU 原生 FP8 乘加保留的中间精度不同。即便加载同一组权重，较长的点积也可能分叉。实验让两端每 32 个元素算一次块内点积，乘以激活和权重的缩放因子，再以固定顺序做 FP32 累加。稀疏注意力的切块和专家结果的合并顺序也要固定。[分块与累加实现](https://github.com/vllm-project/zero-mismatch-rl/blob/72db575657c86018a2e559683941307959d7eb44/csrc/batch_invariant/block32_scaled_mm.cu#L91-L106)\n↳ **图中一个点积说明了验证边界。** 作者取第 0 层真实权重，构造仅一块非零的激活。量化后按精确算术得 −23.0625014…，略低于中点，最近的 BF16 值为 −23.125。两卡实际都输出 −23.0。因而逐位一致能消除这次采样与重算之间的差异，舍入误差仍在。全模型对照用了 240 个位置，回归测试还特意删去一个位置，确认缺数据会让验收失败。[算例](https://github.com/vllm-project/zero-mismatch-rl/blob/23659c1857ea8d15952d4b1397a8835f42833b6f/cases/deepseek-v4.1-flash/xarch-gb200-h200.md#L32-L38) · [验收反例](https://github.com/vllm-project/zero-mismatch-rl/blob/72db575657c86018a2e559683941307959d7eb44/tests/kernels/test_xarch_review_fixes.py#L133-L150)\n↳ **容量规划要看自己的并发档。** 以各自默认配置为基线，八张 H200、总并发 64 的纯解码从 14.64 增至 22.76 毫秒/token，八张 GB200 从 9.49 增至 16.59。总并发升至 512，两组分别为 28.54 → 52.71 和 13.77 → 34.14 毫秒/token。复测时应固定请求与权重，按实际并发同时记录全词表差异、采样吞吐和完整训练步耗时。团队尚未在这对集群上完成独立反向传播及权重更新验证。[各档服务测量](https://github.com/vllm-project/zero-mismatch-rl/blob/23659c1857ea8d15952d4b1397a8835f42833b6f/cases/deepseek-v4.1-flash/xarch-gb200-h200.md#L40-L50) · [验证范围](https://vllm.ai/blog/2026-12-18-zero-mismatch-gb200-h200-deepseek-v41)"
+      ],
+      "diagrams": {
+        "0": {
+          "alt": "同一组权重和激活在两卡上都输出 −23.0，距最近的 BF16 值差一个可表示间隔。",
+          "file": "2026-12-19-01.svg"
+        }
+      }
+    },
+    {
+      "id": "updates",
+      "title": {
+        "zh": "其他动态",
+        "en": "Other updates"
+      },
+      "blocks": [
+        "**推理引擎与服务（13 条）**",
+        "**SGLang 用分时调度保护正在输出的长请求** · 评审中。Wave Prefill 先集中处理一批提示，再让它们一起解码。昇腾 A3 上跑 DeepSeek-V3.2、48K 输入、平均每 10 秒到达一条请求时，最长输出间隔由 3,736 降至 77 毫秒。新请求可能要多等一轮才开始预填充。[调度与基准](https://github.com/sgl-project/sglang/pull/59656)",
+        "**L0xRE-KV 把活跃 KV 放入主存，显存只保留热页** · 首版发布。作者在单张 H200 上重访 Llama 70B 会话。16 个会话时，原生 vLLM 与插件的首 token 中位耗时分别为 81 和 244 毫秒。增至 32 个会话后，两者分别为 3,777 和 389 毫秒，插件的四次追问有一次检索答错。[发行说明](https://github.com/seanyourhighness/L0xRE-KV/releases/tag/v0.1.0) · [逐档测量](https://www.reddit.com/r/Vllm/comments/1yo36oa/l0xrekv_for_vllm_5m_prompt_tokens_across_16/)",
+        "**SGLang 压缩混合模型的前缀检查点** · 评审中。活跃递归状态保留 BF16，历史状态可选 NVFP4。Qwen3.8-27B 在一张 SM120 上配置 32 并发和 512 个检查点时，Mamba 分配量从 INT8 的 26.82 降至 13.96 GiB，冷缓存输出吞吐下降 2.36%。[显存与冷热缓存对照](https://github.com/sgl-project/sglang/pull/59696)",
+        "**TokenSpeed 修复长队列里预填充与解码互相误判超时** · 已合入。对端每秒通报仍在处理的请求，等待时钟从最近一次进展算起。长提示或解码槽满时，请求可以继续等，失联后仍会按原时限退出。[合入记录](https://github.com/lightseekorg/tokenspeed/pull/4617)",
+        "**SGLang 给在途图像特征设共享内存预算** · 评审中。特征占用额度直到请求结束或取消，额度不足时后续请求排队。四张 B300、DeepSeek-V4.1-Flash、128 并发的多轮测试中，4 GiB 预算使共享内存峰值增量从 11.37 降至 3.63 GiB。[内存对照](https://github.com/sgl-project/sglang/pull/58572)",
+        "**SGLang-Neuron 按负载调整 Trainium 2 的解码步** · 实验 PR。DeepSeek-V4.1-Flash 在两台 Trn2 上分离预填充和解码，16 并发 AgentX 测试的解码步从约 52 降至 34 毫秒。结果来自插件 0.1.0 和 Neuron SDK 2.34.0，迁到当前主线仍需适配。[实现与复测条件](https://github.com/sgl-project/sglang-neuron/pull/43)",
+        "**vLLM Ascend 跳过连续预填充块之间的重复 KV 读取** · 评审中。Mooncake 单全注意力组的下个分块若紧接上个成功分块，且没有新加载计划，可直接复用本地页。遭抢占或出现位置缺口时重新读取。[连续分块分支](https://github.com/vllm-project/vllm-ascend/pull/26919)",
+        "**FlashInfer 允许新 worker 复用另一台的内核调优结果** · 评审中。同配置实例可传递调优记录，无需共享文件系统。在单 GPU vLLM 预加载实验中，导入 84 项省去 588 次候选计时，首个完整响应从 61.82 降至 58.29 秒。[冷启动实测](https://github.com/flashinfer-ai/flashinfer/pull/11100)",
+        "**Hugging Face 开放按内容分块的 PyTorch 和 vLLM 镜像仓** · 已上线。连续拉取 vLLM nightly 时，实验性本地缓存把每版平均下载量从常规仓的 10.0 降至 7.2 GB，保留六版的本地磁盘占用从 211 增至 405 GB。频繁更新的机器需同时核算带宽和磁盘。[原始对照](https://pytorch.org/blog/pytorch-and-vllm-partner-with-hugging-face-on-xet-optimized-container-images/)",
+        "**vLLM 提议按可恢复的前缀边界查缓存** · 评审中。启用前缀缓存且布局受支持时，拟默认按快照查找，驱逐快照可留下共享 KV。今天的修订直接从请求的块表构建增量快照，外接 KV 的配置仍按块查找。[配置与分支](https://github.com/vllm-project/vllm/pull/74749)",
+        "**llama.cpp 根据实际注意力后端重建 KV 布局** · 已发构建 b13516。自动探测最终关闭 Flash Attention 时，服务改用转置的 V 缓存，避免沿用启动时为另一条路径分配的布局。[构建说明](https://github.com/ggml-org/llama.cpp/releases/tag/b13516)",
+        "**Project Maya 给 Mistral 5 Nano 保存可恢复的 GPU 会话** · 1.2.32 已发布。CUDA、HIP 和 Intel SYCL 可选择保留对话状态并写盘，切换会话或重启后能从已保存的位置继续，省去从首 token 重算。[版本与开关](https://github.com/mw00/project-maya/releases/tag/v1.2.32)",
+        "**oMLX 修复纯热缓存模式下的长提示内存增长** · 0.8.7 已发布。此次热修针对 NemoChonk，并将客户端请求的推理强度映射到模型支持的档位。[热修说明](https://github.com/jundot/omlx/releases/tag/v0.8.7)",
+        "**内核、硬件与端侧（12 条）**",
+        "**Tokspur 加快 Mac 上的长文档问答** · 0.13.0 已发布。128 GB M5 Max 用 Flash-Next 对两份各百万 token 的资料答 208 题，用时从 0.12.0 的 55 分钟降至 24 分钟，答对数从 122 增至 136。[发布与测试集](https://github.com/san-digital/tokspur/releases/tag/v0.13.0)",
+        "**Diffio 在运行中的语音服务里捕获整段扩散轨迹** · 实测发布。随机噪声在图外生成，去噪调度器独占输入缓冲。一张 RTX PRO 6000 Blackwell 处理一分钟录音的本地请求中位耗时从 16.445 降至 12.916 秒，232 段音频的解码样本全部一致。计时不含网关和存储。[实验](https://pytorch.org/blog/capturing-a-diffusion-trajectory-in-a-cuda-graph-inside-a-running-speech-service/)",
+        "**TokenSpeed 提高 AMD 上 EAGLE 树验证的并发上限** · 已合入。每个 rank 最多可接 256 个请求。单张 MI355X 跑 Qwen3.8-27B、贪心解码、256 并发，总吞吐从 2,560 增至 3,419 token/s。采样树另受请求数与 top-k 乘积上限约束。[并发对照](https://github.com/lightseekorg/tokenspeed/pull/4548)",
+        "**FlashInfer 合并共享同一 KV 的查询头** · 评审中。H20-3e 上，16 个请求各验证 8 个位置、KV 长度 16K 时，短查询注意力算子从原 FA3 的 8,216 降至 607 微秒。同场 vLLM FA3 为 666 微秒，选基线会显著改变收益估计。[原始算子表](https://github.com/flashinfer-ai/flashinfer/pull/11108)",
+        "**TensorRT-LLM 尝试给注意力的键和值分配不同精度** · 评审中。键保留 FP8，值与缩放因子压成 NVFP4 布局，每 16 个通道从 32 减至 25 字节。当前针对 SM100/103 本地单束稠密注意力，投机解码及分离部署尚未覆盖。[布局与支持范围](https://github.com/NVIDIA/TensorRT-LLM/pull/24312)",
+        "**SGLang 优化 MI300X 的末层词表投影** · 评审中。小批量 BF16 解码按形状选择内核。DeepSeek-R1 单行投影为 376.5 微秒，同频只读等量数据为 373.3 微秒。此时再提速主要受读取词表权重的带宽限制。[算子与带宽对照](https://github.com/sgl-project/sglang/pull/59597)",
+        "**TokenSpeed 修正超 2 GiB 的预填充 KV 寻址** · 已合入。gfx950 上的 DeepSeek-V4.1 改用能覆盖完整工作区的地址，并在稀疏索引中跳过空位。旧实现可能读取另一行，或给本应跳过的位置分配注意力。[错误样例与修复](https://github.com/lightseekorg/tokenspeed/pull/4895)",
+        "**LocalAI 5.3 更新内置 llama.cpp 的提示处理内核** · 正式版。RTX 5090 上的 Qwen4-35B-A3B 开启 INT8 稠密投影、GDN 等内核时，16K 提示处理速度提高 15.0%–16.8%。发布方注明此组合会略微改变输出。[同机开关对照](https://github.com/mudler/LocalAI/discussions/14015)",
+        "**MoEShift 在 Apple 芯片上分担长提示的矩阵投影** · Alpha 12 已发布。M4 Pro 24 GB 搭配 SSD 专家流式加载，Qwen4 处理 78,659-token 提示的两轮均速为 620 和 606 token/s。该测试采用 Q8 KV，并关闭 MTP。[模型与配置](https://github.com/davide-troiani/moeshift/releases/tag/v0.1.0-alpha.12)",
+        "**inferzero 并行扫描稀疏注意力的分数桶** · 已发布。Intel Core Ultra 5 125H 在 29K 提示后生成时，选键内核快了 55%，整段生成仅快 1.7%，选出的块逐位相同。[端侧测量](https://github.com/rizagp/inferzero/releases/tag/2026.12.19.03)",
+        "**vLLM-Omni 提交 Intel Xe3P 低精度注意力适配** · 草案。单卡 DeepKLOX 路径拟用 MXFP4 处理 Q/K 和 P/V，多卡 DeepSymm 路径拟沿环传输混合精度数据。两套草案依赖前置改动，均待合入。[单卡实现](https://github.com/vllm-project/vllm-omni/pull/12619) · [多卡实现](https://github.com/vllm-project/vllm-omni/pull/12618)",
+        "**ds4 修复 Mistral 5 在专家工作区扩容后的图重放** · 已进主线。CUDA 引擎在工作区增大后让旧解码图失效，后续重捕获，避免图继续引用旧缓冲区。[具体提交](https://github.com/antirez/ds4/commit/746d9fcd45e631b681fb9bfdcac57a97e9b76664)",
+        "**强化学习与后训练（10 条）**",
+        "**verl 尝试只跨广域网发送一份增量权重** · 四个配套 PR 评审中。训练端向一个副本并行上传，再由采样集群内部分发。两张 H200 对两张 GB200、往返约 136 毫秒的五步 GRPO 对照中，平均同步从 56.26 降至 13.03 秒。新版同时缩小了差分包。[完整计时](https://github.com/verl-project/verl/pull/9360)",
+        "**Miles 将 GPU 差分权重传输接入 SGLang 插件接口** · 已合入。Megatron 训练侧向共享存储发布无损差分，采样侧可在服务期间准备更新，最后短暂停顿并原位应用，接入时无需修改 SGLang 源码。[插件与更新顺序](https://github.com/radixark/miles/pull/3894)",
+        "**verl 修补分桶传权重时可能出现的静默覆盖** · 评审中。逐层加载融合模块时，前一桶仍在等待后一片权重，共享缓冲却可被下一桶覆写。提案在确认接收前复制该桶，保护未合并 LoRA 和在线量化等路径。[故障条件](https://github.com/verl-project/verl/pull/9372)",
+        "**AReaL 修补打包样本之间的卷积串扰** · 评审中。FSDP 训练 Qwen3.5 时，短卷积会把前一个样本末尾的 token 带进下一条，改变后者的对数概率。提案将样本边界也传给卷积，并覆盖没有专用内核的实现。[实现与回归](https://github.com/areal-project/AReaL/pull/2195)",
+        "**slime 将张量并行权重收进同一块 NCCL 缓冲区** · 评审中。两张 A800、Qwen3-8B、512 MiB 分桶时，每个 rank 新增的峰值分配从 3,564 降至 1,188 MiB，接收权重加首次前向从 196.54 降至 170.95 毫秒。[分配与耗时](https://github.com/THUDM/slime/pull/2672)",
+        "**slime 在 top-p 候选很少时省去全词表掩码** · 评审中。双 A800 上，Qwen2.5-0.5B 每个回复位置记录候选数的中位数为 2。复用稀疏索引后，含 AdamW 的训练步从 107.27 降至 92.25 毫秒，计时排除采样和权重传输。[稀疏与稠密对照](https://github.com/THUDM/slime/pull/2673)",
+        "**verl 为昇腾 Qwen4 MoE 增加可选路由回放** · 草案。训练策略沿用 vLLM 采样时选中的专家编号，再用当前参数计算路由权重。参考模型保留自己的路由。三步实验中，采样与旧策略前向的平均绝对对数概率差约 0.0085。[实测与前置依赖](https://github.com/verl-project/verl/pull/9361)",
+        "**TRL 修补异步 GRPO 中已屏蔽样本造成的梯度溢出** · 评审中。极端对数概率比在取指数时溢出，事后把该项从损失中屏蔽仍可能留下 NaN。提案在取指数前清零异常位置，并单独保留监控指标。[回归与实现](https://github.com/huggingface/trl/pull/9139)",
+        "**Miles 让 TPU 权重打包与上一桶加载重叠** · 已合入。训练端在采样引擎确认前一桶期间准备下一桶，最后一桶确认后才发布新权重。换取重叠的代价是内存中可能同时存在两桶。[同步顺序](https://github.com/radixark/miles/pull/5502)",
+        "**verl 修补 FSDP2 检查点合并后缺失分片的问题** · 评审中。若排序后的首个参数恰好是复制缓冲，导出可能只读第 0 个 rank，直到重载才暴露截断。提案从实际分片的张量推断应读取的设备范围。[检查点示例](https://github.com/verl-project/verl/pull/9373)",
+        "**开源模型与权重（4 条）**",
+        "**Prime Intellect 发布 INTELLECT-4** · MIT 权重公开下载。该文本 MoE 总计 284B、每 token 激活 13B，上下文 1M。已核实 MXFP8 分片。自部署需支持专用分词和工具解析的 vLLM nightly，并使用配套提示渲染器。[发布公告](https://www.primeintellect.ai/blog/intellect-4) · [权重与部署](https://huggingface.co/PrimeIntellect/INTELLECT-4)",
+        "**Meta 发布 Muse Glimmer 1.5** · Apache 2.0 权重公开下载，模型卡另列使用政策。30B 稠密模型接收文本、图像与视频。官方同时提供 BF16、两种 4 位量化和匹配的 DFlash2 草稿，设备选型时需另留视觉编码器和 KV 的空间。[官方公告](https://research.meta.ai/blog/muse-glimmer-1-5) · [权重与格式](https://huggingface.co/meta-models/Muse-Glimmer-1.5-30B)",
+        "**NVIDIA 发布 Nemotron-Labs Cascade-3** · OpenMDW 1.1 权重公开下载。约 30B 总参数、3B 激活，52 层中只有 6 个注意力层。官方 vLLM 配方对 Mamba 状态使用 FP32，并给出适合这套模型的推理文本解析器。[模型卡与服务配置](https://huggingface.co/nvidia/Nemotron-Labs-Cascade-3-30B-A3B)",
+        "**HadronML 发布 Vtrino-V1-Flash 及本地引擎** · 权重可公开下载，遵循 Qwen Community License 1.0。引擎按提示选择常驻专家，其余按需从 NVMe 读入。RTX 3060 12 GB 配 32 GB 主存，精确路由为 24.8 token/s，允许替代专家后为 43.6 token/s。作者的质量评测采用精确档。[模型卡](https://huggingface.co/HadronML/Vtrino-V1-Flash) · [同机两档测量](https://github.com/HadronML/Vtrino-Engine)"
+      ]
+    },
+    {
+      "id": "coverage",
+      "title": {
+        "zh": "采集说明",
+        "en": "Coverage"
+      },
+      "blocks": [
+        "增量窗口为 12 月 17–19 日。Reddit RSS 返回 404，社区线索通过公开检索补充。arXiv 候选均已在前期去重，本期模型发布另核对了官方公告及权重文件。"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,94 @@
+{
+  "date": "2026-12-10",
+  "language": "zh-Hans",
+  "sections": [
+    {
+      "id": "highlights",
+      "title": {
+        "zh": "今日要点",
+        "en": "Highlights"
+      },
+      "blocks": [
+        "显存限制并发时，vLLM 新合入的 Mamba2 八位循环状态值得测。单张 GB300 固定 160 GiB 缓存，Nemotron 3 Super 120B 从 FP16 换成 FP8，能同时接纳的请求从 1,221 增到 2,001，但解码吞吐仅从 41,571 升至 41,674 token/s。在显存更紧的 DGX Spark 上，另一款 74B 模型在 64 并发时改用 INT8，输出从 249.4 升至 277.4 token/s。应先确认服务是否卡在准入，再决定是否切换。这项优化需要显式开启。[GB300 容量与吞吐对照](https://github.com/vllm-project/vllm/pull/52962) · [DGX Spark 分并发实测](https://github.com/vllm-project/vllm/pull/52962#issuecomment-7394510366)"
+      ]
+    },
+    {
+      "id": "deep_read",
+      "title": {
+        "zh": "技术深读",
+        "en": "Technical deep dives"
+      },
+      "blocks": [
+        "**同一块显存多接纳 64% 请求，吞吐为什么几乎持平？** · vLLM 在 12 月 10 日将 Mamba2 的 INT8 和 FP8 状态缓存合入主线，v0.35.0 尚未包含该提交。可用组合是 Triton 预填充、FlashInfer ReplaySSM 解码、BF16 激活，头维 64、状态维 128。需显式选择八位状态。常规注意力 KV 与这里的循环状态有各自的精度设置。[合入与模型约束](https://github.com/vllm-project/vllm/pull/52962) · [后端选择](https://github.com/vllm-project/vllm/blob/07973b48b581b9f2d613bbd68e59f07d68911997/vllm/config/mamba.py#L39-L60) · [版本差异](https://github.com/vllm-project/vllm/compare/v0.35.0...07973b48b581b9f2d613bbd68e59f07d68911997)\n↳ **沿一个检查点走一遍。** Triton 预填充以 FP32 计算，每行单独编码并保存缩放系数。图中假设一行最大绝对值为 2。原值 1 乘以 127/2，舍入后存为 64，恢复时乘以 2/127 得到约 1.008。128 个状态值连同系数占 132 字节，FP16 原需 256 字节。复用前缀时，载荷和系数必须一起复制。卷积及重放辅助状态仍占空间。[行编码与舍入](https://github.com/vllm-project/vllm/blob/07973b48b581b9f2d613bbd68e59f07d68911997/vllm/model_executor/layers/mamba/ops/ssm_state_quantization.py#L26-L56) · [读取与还原](https://github.com/vllm-project/vllm/blob/07973b48b581b9f2d613bbd68e59f07d68911997/vllm/model_executor/layers/mamba/ops/ssm_state_quantization.py#L97-L106) · [前缀复制回归](https://github.com/vllm-project/vllm/blob/07973b48b581b9f2d613bbd68e59f07d68911997/tests/kernels/mamba/test_ssu_dispatch.py#L1125-L1155)\n↳ **准入之后，还要付整批解码的时间。** 作者在 GB300 上固定 160 GiB 缓存、FP8 注意力 KV 和三步 MTP，发送 4,096 个 GSM8K 请求，每个生成 256 token，每种格式跑两轮。当 FP8 状态容纳更多请求时，单步也从 102.1 增至 167.6 毫秒。INT8 同样接纳 2,001 个请求，单步却要 174.3 毫秒，吞吐降至 40,059 token/s。以上为合入前使用相同编码内核的实验。另一次 GSM8K 贪心评估中，FP8 两轮为 89.9% 和 90.8%，BF16 为 91.1% 和 91.0%。[容量、步时与精度原表](https://github.com/vllm-project/vllm/pull/52962)\n↳ **怎样在自己的服务上复测。** DGX Spark 的 74B 测试把显存利用率设为 0.30，实际请求输入 1K、输出 256。INT8 在 8 并发仅从 139.5 升到 142.2 token/s，64 并发才有 11% 增益。先固定在途请求数测步时和任务准确率，再固定显存提高并发，记录排队 P99 与每秒达标请求数。当前八位前缀回归覆盖单卡，测试没有组合八位状态与 MTP，多卡生产配置仍需单独复测。[Spark 原始分档](https://github.com/vllm-project/vllm/pull/52962#issuecomment-7394510366) · [前缀回归组合](https://github.com/vllm-project/vllm/blob/07973b48b581b9f2d613bbd68e59f07d68911997/tests/v1/e2e/test_replayssm_decode.py#L430-L464)"
+      ],
+      "diagrams": {
+        "0": {
+          "alt": "128 个状态值从 FP16 的 256 字节缩到 INT8 加缩放系数的 132 字节，原值 1 解码后约为 1.008。",
+          "file": "2026-12-10-01.svg"
+        }
+      }
+    },
+    {
+      "id": "updates",
+      "title": {
+        "zh": "其他动态",
+        "en": "Other updates"
+      },
+      "blocks": [
+        "**推理引擎与服务（13 条）**",
+        "**UnifiedKV 借预填充卡的显存存解码冷页** · 论文。同一 NVLink 域内，热页留在解码卡，冷页放预填充卡，独立调度各层的分配和回收。三款稀疏 MoE 的长上下文智能体负载上，达标吞吐为纯显存 vLLM 的 1.49–1.77 倍。[跨阶段容量与实验](https://arxiv.org/abs/2612.15197)",
+        "**HiDraft 让滑窗草稿读到远端上下文** · 论文及代码。目标模型在验证时选页，草稿所需的远端 KV 从主存提前调入。11 对草稿与目标模型的实验中，DFlash2 相对单跑目标模型的平均加速从 2.82 倍升至 4.04 倍。[论文](https://arxiv.org/abs/2612.14420) · [研究实现](https://github.com/sharar-project/HiDraft)",
+        "**Prism 用一次前向决定预填充和解码去向** · 论文。入口小模型同时提取语义和预测输出长度。在 Llama-3.1-8B 的 ToolBench 回放中，每秒 140 个请求时，其他策略不动，只把解码分配改回轮询，端到端 P99 就从 5.7 秒升至近 18 秒。[路由消融实验](https://arxiv.org/html/2612.14893v1#S5.SS5)",
+        "**SGLang 修正解码端的缓存准入** · 已合入。开启分离部署的解码前缀缓存时，原先会把可淘汰页计入余额，却未必及时释放。现在先回收缺少的页，仍然不足就暂缓准入，避免单次分配失败中止调度器。[回收与准入顺序](https://github.com/sgl-project/sglang/pull/56125)",
+        "**Dynamo 支持原生 SGLang 生成请求在故障后续跑** · 已合入。工作进程须上报引擎配置、返回 token 且生成预算有上限。重试时按已生成的长度扣减预算，指定种子、文法或停止字符串等参数的请求不迁移。[续跑条件](https://github.com/ai-dynamo/dynamo/pull/16977)",
+        "**Voxt 把长听写的润色提前到说话期间** · 团队公布回放。40 分钟拼接听写用自托管 DeepSeek V4.1 Flash，每 30 秒在同一对话内润色，停止后的润色等待中位数从 52.55 降到 0.38 秒，不含识别和网络时间。客户端则在 45 秒后收到确认片段时才启动分轮润色，以保留短录音的改口上下文。[分段对照](https://www.sglang.io/blog/voxt-dictation) · [门槛回归](https://github.com/sgl-project/sglang-omni/blob/475cf450dd3b78b635d565501c2db8fbb9dc22ee/Voxt/internal/session/earlyclean_turns_test.go#L87-L133)",
+        "**SGLang 提议复用已调优的启动缓存** · 待合入。单张 B200 的 NVFP4 模型在冷缓存时从启动到健康检查通过用了 314.2 秒，改用预热缓存、回放 FlashInfer 策略并加载 GDN 预编译内核后为 67.7 秒。对照同时改变了缓存和启动模式。[启动分项与配置](https://github.com/sgl-project/sglang/pull/57032)",
+        "**tokenspeed 给前台读前缀让出磁盘带宽** · 已合入。NVMe 混合读写时按字节给予读请求 16∶1 优先权，并限制在途写片大小。单盘 Gen4、队列深度 32 的中转缓冲测试中，前台读 P99 从 55.81 降到 14.21 毫秒。[磁盘微基准](https://github.com/lightseekorg/tokenspeed/pull/4324)",
+        "**Dynamo 只给可恢复的滑窗前缀计命中** · 待合入，工作进程需显式开启。路由器用连续缓存块是否覆盖完整注意力窗口来判断恢复点，避免把请求送到只剩零散缓存页的副本。[事件与判断条件](https://github.com/ai-dynamo/dynamo/pull/20564)",
+        "**Poppins 让权重以压缩形态经过存储、主存和 RDMA** · 论文。只有到达 GPU 后才还原原始权重。相对论文中的无服务器推理基线，冷启动平均加速 1.59 倍，收益取决于加载路径上的传输瓶颈。[分层加载与对照](https://arxiv.org/abs/2612.15109)",
+        "**MixLoop 将不同循环深度的请求放入同一服务** · 论文。不同深度各训练一个低秩适配器，共用循环骨干。调度器按循环轮次组批，在混合计算预算下，作者测得吞吐最高为对照的 2.36 倍。[调度与适配器](https://arxiv.org/abs/2612.15467)",
+        "**MiniMax 公布同一 M4 权重下八种编程工具的 token 账单** · 团队技术报告。230 项任务中，各工具的每题 token 用量相差近三倍。MiniMax Code 在团队的质量判据下与 Claude Code 相当，少用 57% 的 token。做容量预算时，客户端管理历史上下文的方式也应纳入回放。[同权重对照](https://arxiv.org/abs/2612.13801)",
+        "**模板中的固定字段可以直接当草稿** · TESS 论文。作者在 vLLM 中让目标模型一次验证模板片段，省去训练和加载草稿模型。三个模型系列上报告 1.1–4.6 倍加速，固定内容占比低时 EAGLE-3 更快。[模板比例对照](https://arxiv.org/abs/2612.14213)",
+        "**内核、硬件与端侧（10 条）**",
+        "**FlashInfer 0.7.7 扩大批次不变模式的覆盖面** · 正式版。Blackwell 和 Rubin 的分页注意力现在可在 CUDA Graph 中对 FP8、NVFP4 KV 启用该模式，稀疏 MLA 和块缩放 MoE 也有对应入口，便于复现实验时控制混批造成的数值差异。[正式发行说明](https://github.com/flashinfer-ai/flashinfer/releases/tag/v0.7.7)",
+        "**H100 能用 FP8 张量核读取 NVFP4 KV** · BiTonic 论文。作者把 K 的重建移到寄存器并按计算布局写入缓存。2K–128K 上下文中，解码内核相对 FP8 KV 几何平均快 2.01 倍。接入 vLLM 后，相对 BF16 KV 的峰值输出吞吐为 1.83–2.07 倍。[内核及整机对照](https://arxiv.org/abs/2612.13790)",
+        "**Strata 在 128 GB DGX Spark 上运行 188 GB 的八位 MoE** · 论文。专家在共享内存中仅保留一份，GPU 算当前层时预取下一层缺失专家。Qwen3.8-Flash-Next 保留六成专家、开启 MTP 时，用 82 GiB 达到 30.0 token/s，同机旧版用 86 GiB 达到 11.6 token/s。[驻留比例与基线](https://arxiv.org/abs/2612.15161)",
+        "**tokenspeed 在 MI355X 上用原生缩放矩阵指令解码** · 已合入。DeepSeek-V4.1-Flash 四卡、每请求 131K 独立上下文、固定草稿接受长度 3.51 时，64 路并发的解码步时由 33.17 降至 30.86 毫秒。[交换 GPU 后的配对测试](https://github.com/lightseekorg/tokenspeed/pull/4455)",
+        "**FlashInfer 接入用随机种子表示的低位权重** · 已合入实验后端。SM12x 的稠密 GEMM 和融合 MoE 在内核内将种子展开为四位值。每 128 个权重共用比例系数时，三档格式平均占 1.0625、2.0625 和 3.0625 位。[格式与算子限制](https://github.com/flashinfer-ai/flashinfer/pull/10554)",
+        "**Ferry 按可重叠的计算时间预取 MoE 专家** · 论文。系统在线估算搬运窗口，联合决定留哪些专家、取多深、何时解压。RTX 4090D 和 A40 上，三款 MoE 在批量 1–32 的各测试中，解码吞吐为对应最快基线的 1.18–2.95 倍。[设备与基线](https://arxiv.org/abs/2612.14885)",
+        "**PolyStrata 将 DMTP 草稿路径扩展到 Metal** · 版本已发布，需显式启用。M5 Ultra 256 GB、Qwen4 Q4_K_XL 配 Q8 KV 时，作者测得贪心解码从 MTP 的 157.2 升至 206.1 token/s，输出 token 一致。[发行测试配置](https://github.com/simplexai-labs/PolyStrata/releases/tag/v0.2.20-poly.13)",
+        "**Blackwell 的 KDA 验证可整头搬入循环状态** · tokenspeed 已合入。BF16 状态满足对齐要求且验证窗口至少为 4 时，可走 TMA 搬运与张量核投影。GB300 的批量 64、96 头、窗口 5 冷缓存算子测试中，一组耗时从 200.70 降到 129.87 微秒。[算子分档](https://github.com/lightseekorg/tokenspeed/pull/4458)",
+        "**Qwen4 的压缩 KV 在 L40S 上省多少、快多少？** · 作者在本窗口介绍 LPCompact，权重于 4 日发布。单序列 BF16、131K 历史下，注意力 KV 从 2,560 降到 320 MiB，解码从 2.74 升到 3.36 token/s。64 道合成检索题保留了 63 道正确答案。[作者发布帖](https://www.reddit.com/r/LocalLLM/comments/1ygwdsb/lpcompact_run_longer_contexts_on_qwen4_and_other/) · [测量与选择器](https://huggingface.co/latentport/LPCompact-Qwen4-35B-A3B)",
+        "**openset-llm 为小内存 CPU 增加 Bonsai 9B 等四种选择** · 0.3.8 已发布。8 vCPU、8 GB、单用户时，9B 为 41–44 token/s，27B 为 17–20 token/s。160 道编程题上两者分别通过 116 和 133 道，速度与质量可直接对照。[模型与测量](https://github.com/opensetlabs/openset-llm/releases/tag/v0.3.8)",
+        "**强化学习与后训练（11 条）**",
+        "**Clasp 在训练与采样切换时归还通信缓冲区** · 论文。保留虚拟地址和远端访问密钥，批量释放空闲缓冲区的物理内存，下一阶段无需重建通信地址。共置 RL 实验回收了逾 95% 的闲置通信缓冲，端到端吞吐最高为基线的 2.49 倍。[回收范围与训练实验](https://arxiv.org/abs/2612.14743)",
+        "**Miles 修复拼接样本之间的注意力串扰** · 待合入。FSDP 的 Triton 路径曾让后一个样本读到前一个样本。MI350X 上，按文档边界做前向和反向后，Qwen3-0.6B 的训练与采样对数概率差从约 5 降回每 token 0.0161 nat，接近未拼接的 0.0160。[配对回放](https://github.com/radixark/miles/pull/5305)",
+        "**TRL 恢复 AsyncGRPO 时跳过已消费的乱序样本组** · 已合入。检查点新增游标后方已训练或丢弃的组号，避免抢占重启后重复生成、重复更新，并因计数重复而提前停训。旧检查点仍按原游标恢复。[恢复语义](https://github.com/huggingface/trl/pull/8670)",
+        "**MintZero 让不同租户的 LoRA 训练独立推进** · 论文。多个 GPU 共享冻结骨干，由主机异步更新适配器，单个会话内保留更新顺序。与同样启用多 LoRA 合批及异步主机优化的 FSDP2 相比，并发吞吐为 1.04–1.45 倍。[同配置基线](https://arxiv.org/abs/2612.15016)",
+        "**DModel 联合安排数据、专家与上下文并行通信** · 论文。通过预取、分段归约和按依赖发起通信，Nex N3-266B 从 256 扩到 1,024 卡的强扩展效率为 94.8%。作者同时披露了该系统在 Nex N2.6 后训练中的使用。[系统与扩展实验](https://arxiv.org/abs/2612.15224)",
+        "**verl 修复昇腾 Mooncake 权重同步的内存注册** · 已合入。权重桶和完成信号改用同一块设备大页，注册基址后以零拷贝视图暴露子区间，避免导出页内小缓冲区时 IPC 失败。[分配与释放顺序](https://github.com/verl-project/verl/pull/9122)",
+        "**TRL 拟减少 Gated DeltaNet 树形合批的隐性显存占用** · 待合入。H100 上一个不会胜出的 Triton 调优配置令驱动为每个进程预留约 5.9 GB 栈空间。方案在试跑前剔除会导致严重寄存器溢出的配置。[驱动占用与回归](https://github.com/huggingface/trl/pull/8897)",
+        "**slime 只为本流水线阶段缓存专家路由** · 待合入。Megatron 的路由重放曾让每个阶段都分配全模型层数的锁页主存。改为按本地层号切片，同时保留填充行的全局编号，使重放结果能与原路径逐位比较。[切片与等价测试](https://github.com/THUDM/slime/pull/2630)",
+        "**Miles 让超采样的训练批次可复现** · 待合入。确定性模式下先等候选组完成过滤，再按样本索引选择，消除异步到达次序的影响。代价是这条路径要等最慢的候选组。[重复运行对照](https://github.com/radixark/miles/pull/5309)",
+        "**AReaL 在奖励整形后保留原始任务分数** · 已合入。长度惩罚施加在副本上，训练仍使用惩罚后的奖励，诊断可单独观察任务是否完成，避免回答变短被误读为能力提升。[奖励与诊断回归](https://github.com/areal-project/AReaL/pull/2062)",
+        "**LORE 在剪掉专家前先让其他专家接手** · 论文。有监督微调时按激活频率调节路由成本，再删除低用量专家。Qwen3-30B 针对各领域分别微调并剪掉一半专家后，七项基准平均分比最强对照高 1.4 个百分点。[跨域设置与结果](https://arxiv.org/abs/2612.15200)",
+        "**开源模型与权重（5 条）**",
+        "**腾讯开放 WeMM-Embedding-Omni 五档检索模型** · Apache 2.0，权重可直接下载。0.9B 至 35B-A3B 均可把带原声的视频编码进同一个检索空间。服务端需为查询和索引选同一维度，目前 vLLM 和 SGLang 接入均依赖项目补丁。[发布与服务矩阵](https://github.com/Tencent/WeMM-Embedding) · [35B 权重](https://huggingface.co/tencent/WeMM-Embedding-Omni-35B-A3B)",
+        "**OpenFrogNano 放出三轮编程 RL 检查点** · Apache 2.0，可直接下载。基于 Qwen3.5-4B，用 794 项仓库级 Python 任务进行异步采样。相同隔离环境下，SWE-bench Pro V2 的三次采样平均通过率从 31.93% 升至 51.61%。[权重与评测口径](https://huggingface.co/Tiiny/OpenFrogNano-4B) · [训练流程](https://arxiv.org/abs/2612.14924)",
+        "**Theta 直接编码和重建神经网络权重** · MIT，200M、1B、3B 权重公开。六个测试网络原始平均 Top-1 为 77.7%，3B 版解码重建后为 55.0%，再做十步潜空间优化回到 65.3%。这给出了用作模型压缩时需要承担的精度代价。[发布](https://weightspacelabs.ai/theta/) · [权重与逐模型结果](https://huggingface.co/weightspacelabs/theta-3B)",
+        "**QVAC 发布两档 TranscribePsy2 语音识别权重** · 模型卡标注 Apache 2.0，可直接下载。0.6B 覆盖 25 种欧洲语言，较小版覆盖 8 种。除 NeMo 检查点外，团队还提供端侧 GGUF，0.6B 四位文件约 411 MiB。[官方公告](https://tether.io/news/tether-introduces-transcribepsy2-for-offline-speech-recognition-across-25-european-languages/) · [权重与许可](https://huggingface.co/qvac/TranscribePsy2-0.6B-ggufs)",
+        "**腾讯开放 Hy-Apexio 具身模型系列** · Apache 2.0，权重可直接下载。预训练检查点把多种机体映射到 100 维状态和动作空间。迁移到新机器人时，先裁出对应机体维度，再用该机器人的示范数据后训练。[模型卡与权重](https://huggingface.co/tencent/Hy-Embodied-Apexio-1.0-s-hy05) · [训练实现](https://github.com/Tencent-Hunyuan/Hy-Embodied-Apexio-1.0)"
+      ]
+    },
+    {
+      "id": "coverage",
+      "title": {
+        "zh": "采集说明",
+        "en": "Coverage"
+      },
+      "blocks": [
+        "核心窗口从 12 月 8 日 UTC 起，已与往期去重。Reddit RSS 本轮返回 404，社区线索经公开网页补查。"
+      ]
+    }
+  ]
+}

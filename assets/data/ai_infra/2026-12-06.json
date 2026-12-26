@@ -1,0 +1,94 @@
+{
+  "date": "2026-12-06",
+  "language": "zh-Hans",
+  "sections": [
+    {
+      "id": "highlights",
+      "title": {
+        "zh": "今日要点",
+        "en": "Highlights"
+      },
+      "blocks": [
+        "同步强化学习若把大部分时间花在生成训练样本，值得重测草稿模型能否跟上策略更新。Apple 团队的 DStreamer++ 复用目标模型的 KV 缓存，用同一批采样结果更新草稿适配器。在 8 张 H100、Qwen3-14B、8K 上下文的数学任务上，计入适配器训练开销，整轮训练速度达到逐 token 采样基线的 2.15 倍。评估这条路径应同时看每次验证接受的连续 token 数、完整训练耗时和最终准确率。[论文图 7–9](https://arxiv.org/html/2612.04814v1#S4.SS4)"
+      ]
+    },
+    {
+      "id": "deep_read",
+      "title": {
+        "zh": "技术深读",
+        "en": "Technical deep dives"
+      },
+      "blocks": [
+        "**草稿有两处猜对，为何只接受一个 token？** DStreamer 的适配器读取目标模型已有的 KV，一次提出整段候选，目标模型仍逐位置裁决。DStreamer++ 在训练中复用这批轨迹，以更新前的策略计算接受奖励，让适配器学习延长连续命中的前缀。任务奖励另用于更新目标策略。[作者说明](https://apple-aiml-research.github.io/ml-dStreamer/)\n↳ **图中第三位的 C 为什么作废？** 贪心演算中，锚点后的草稿为 A、B、C，目标在这条草稿路径上选择 A、X、C。逐位相等得到 1、0、1，累计相乘得到 1、0、0。于是当前窗口只写回锚点和 A 的 KV，X 留作下轮锚点。旧路径上的 C 依赖已被拒绝的 B。回归用例为同一批里的四行分别设置 0、1、2、3 个命中，检查整理 KV 后的结果仍与自回归输出一致。[接受分支](https://github.com/apple-aiml-research/ml-dStreamer/blob/7f46cfda3482ea936ac36288abb6e81f3d9e54d1/inference/dstreamer/accept.py#L127-L142) · [KV 写回](https://github.com/apple-aiml-research/ml-dStreamer/blob/7f46cfda3482ea936ac36288abb6e81f3d9e54d1/inference/dstreamer/decode_spec.py#L237-L258) · [批内回归](https://github.com/apple-aiml-research/ml-dStreamer/blob/7f46cfda3482ea936ac36288abb6e81f3d9e54d1/inference/dstreamer/tests/test_decode_spec.py#L172-L205)\n↳ **省下多少显存，取决于原先的草稿。** GPT-OSS-20B 在批量 128、上下文 2,048 时，目标 KV 占 12.8 GiB。EAGLE-3 与 DFlash-4 分别额外占用 2.14 和 4.28 GiB 草稿 KV，DStreamer 的这一项为 0。适配器计算和目标验证仍有成本。相同批量下，AIME 2025 的生成上限升至 8,192 时，三者相对自回归的结果依次为 1.74 倍、显存不足、2.65 倍。[论文表 1](https://arxiv.org/html/2612.04814v1#S4.T1)\n↳ **训练复测如何区分收益来源？** 作者用相同训练配置跑 500 步同步 GRPO，比较逐 token 采样、冻结草稿和持续更新草稿。部署复测可按训练阶段记录接受前缀长度和采样耗时，再计入适配器更新，用达到相同准确率的 GPU 小时比较总成本。论文的 2.15 倍来自同一组 GPU 上的同步实验，异步采样另有权重传输和策略滞后成本。[训练配置与对照](https://arxiv.org/html/2612.04814v1#S4.SS4)"
+      ],
+      "diagrams": {
+        "0": {
+          "alt": "第二位首次不匹配，只有 A 获得接受，目标给出的 X 成为下一窗口的锚点",
+          "file": "2026-12-06-01.svg"
+        }
+      }
+    },
+    {
+      "id": "updates",
+      "title": {
+        "zh": "其他动态",
+        "en": "Other updates"
+      },
+      "blocks": [
+        "**推理引擎与服务（13 条）**",
+        "**Ouro 在昇腾上可复用前缀** · 已合入，需显式启用。固定 KV 容量下，32 个请求各带 4,096-token 提示、共享前 3,072 个 token，峰值驻留由 5 个增至 15 个。计入预热成本，910B3、910B4 输出吞吐比关闭缓存提高 68%、80%。[四轮成对复测](https://github.com/InferMatrixLab/vllm-rlt/pull/231)",
+        "**TokenSpeed 先将远端前缀落到主存** · 已合入。等待中的请求先借主存接收缓存，轮到它执行时才为回载和首段计算分显存，避免占走在途长提示完成下一块所需的最后几页。[准入顺序与集成测试](https://github.com/lightseekorg/tokenspeed/pull/4252)",
+        "**Dynamo 修正请求超时时的健康检查** · 已合入 1.8.0 发行分支。引擎卡住时，客户端超时仍可能收到无 token 的取消帧。取消事件现在不会重置探测计时器，持续流量下也能发现故障。[复现时间线与分支](https://github.com/ai-dynamo/dynamo/pull/20118)",
+        "**Basalt 0.7 扩大连续批处理范围** · 已发布。Flash-Next、Inkling 2 Mini、DeepSeek-V4.1-Flash 和 Hy4-flash 可在服务中滚动接入新请求。ERNIE-5.5-Flash 和 GLM-5.3-Flash 在这一版仍逐请求执行。[版本支持矩阵](https://github.com/jesdga95/basalt/releases/tag/v0.7.0)",
+        "**GLM-5.3 的小段续写可重放预填充图** · TokenSpeed 已合入。将依赖实时上下文的稀疏注意力留在图外，其余投影等操作按填充后的形状重放。作者测得数百 token 的续写从约 167 ms 降至 55–68 ms。[捕获范围与计时](https://github.com/lightseekorg/tokenspeed/pull/4255)",
+        "**TokenSpeed 将每个请求的常驻循环状态减为一槽** · 已合入。冷启动跳过虚设的零状态块，中间预填充块可原位推进。预填充、解码和混部的容量估算均从两槽降到一槽，发布检查点时另行处理。[分配与回退条件](https://github.com/lightseekorg/tokenspeed/pull/4181)",
+        "**MIBURI 可随双工语音逐帧输出动作** · SGLang Omni 已合入。手势模型从语音模型的文本 token 和音频码生成身体、手和脸的动作。实时接口测试中，5.6 秒回复音频配上了等长的 70 个动作块。[实时流测试](https://github.com/sgl-project/sglang-omni/pull/3371)",
+        "**ZML 的本地服务可直接接入三种客户端协议** · 2026.12.0 已发布。Responses、Anthropic Messages 和 Ollama 客户端可直接调用同一服务。Qwen4 在 NVIDIA、AMD、Intel 和 Apple GPU 上可选用自带的 MTP 草稿头。[协议与启动配置](https://zml.ai/posts/llmd-2026.12.0/)",
+        "**SANA-Video 减少正负提示之间的重复计算** · SGLang 已合入。单卡串行引导的正负分支共用第一层文本交叉注意力之前的残差。B200 上三个请求的 243 个输出帧逐字节一致。[复用边界与视频对照](https://github.com/sgl-project/sglang/pull/55382)",
+        "**Whisper 编码可省掉每层的布局复制** · SGLang Omni 待合入。卷积输出转置后一次排成连续内存，残差加法和层归一化便可沿用该布局。单 H100 编码器快 1.29–1.35 倍，32、64 并发的新音频服务吞吐提高 11%–13%。[编码与服务实测](https://github.com/sgl-project/sglang-omni/pull/5052)",
+        "**vLLM 修正混合页宽的文件缓存偏移** · 待合入。两块 8 KiB 页后接两块 4 KiB 页时，原第三次写入会覆盖第二页。回归验证将第三页起点从 8,192 移至 16,384 字节。[偏移与回归用例](https://github.com/vllm-project/vllm/pull/71800)",
+        "**Qwen4 稀疏注意力拟固定候选块的选择次序** · SGLang 待合入。同分块按索引裁决，候选溢出时重选整行。原实现在 98K 提示中有 0.25% 的行遗漏真实前 512 块中的部分条目。[错误分布与选择规则](https://github.com/sgl-project/sglang/pull/55815)",
+        "**vLLM 修复部分显存映射失败后的再次唤醒** · 待合入。KV 恢复到一半失败时，补丁释放本次已映射的区段并保留原目标块数，使下一次唤醒能真正恢复容量。[单卡重试用例](https://github.com/vllm-project/vllm/pull/72248)",
+        "**内核、硬件与端侧（13 条）**",
+        "**llama.cpp 的 Metal 后端可直接处理 E4M3** · 滚动构建 b13030 已发布。矩阵乘、取行和注意力等可在 GPU 上连续执行。作者的 Qwen3.8-27B-NVFP4 测试中，计算图分段从 290 减至 2，提示处理由 4.5 提至约 340 tok/s。[构建与后端验证](https://github.com/ggml-org/llama.cpp/releases/tag/b13030)",
+        "**FlashInfer 修复 KDA 预填充静默算错** · 已合入。显式选 cuDNN 且使用无下界的内部门控时，旧实现误用有界公式。新实现拒绝这组参数，自动选择也会跳过该后端。四类分派问题在 GB300 上复现。[误差与分派对照](https://github.com/flashinfer-ai/flashinfer/pull/10409)",
+        "**PolyStrata 修复 Qwen4 长对话损坏** · poly.11 已发布。修正显存收缩时的流竞争、暂存块越界等问题。RTX 4090 D 开启 BasinKV 的 13 轮验证累计到 106,524 token，显存稳定在 13,541 MiB，埋入长文的信息可准确取回。[配置与长对话日志](https://github.com/simplexai-labs/PolyStrata/releases/tag/v0.2.20-poly.11)",
+        "**Project Maya 将 Qwen4 预填充送入 Intel XMX** · 1.2.3 已发布。Arc B580 12 GB、UD-IQ1_S 权重、8 位 KV、输入 2,700 输出 500 token 时，预填充达 516 tok/s，较 1.2.2 提高到 2.7 倍，开启 MTP 后解码达 61 tok/s。[同机版本对照](https://github.com/mw00/project-maya/releases/tag/v1.2.3)",
+        "**inferd 调整视觉输入与草稿的显存预算** · 0.7.1 已发布。Mac 上 Qwen4 默认使用原生 MTP，DFlash2 可选，验证块暂限 8 行。DGX Spark 默认启用受支持的视觉塔，需多预留约 3 GB，否则要缩小 KV 池或关闭视觉。[默认值与限制](https://github.com/Incept5-AI/inferd/releases/tag/v0.7.1)",
+        "**mlx-serve 缩短超长对话的草稿回读范围** · 26.12.2 已发布。Qwen4 上下文超过 128K 后，草稿头只读最近 8K；M5 还可用 NAX 内核处理提示和验证草稿。外部模型插件可在多台 Mac 上使用张量并行。[版本说明](https://github.com/ddalcu/mlx-serve/releases/tag/v26.12.2)",
+        "**Blackwell 的 W4A16 专家内核减少解码开销** · FlashInfer 已合入。保留确定性 FP32 汇总时，重新调优的分离式 MoE 在 4–512 token 解码算子组平均提升 7.62%，分布式 MegaMoE 在 4K–16K token 预填充算子组提升 8.91%。[对照策略与形状矩阵](https://github.com/flashinfer-ai/flashinfer/pull/10108)",
+        "**Qwen4 分组稀疏预填充支持每卡 16 个查询头** · TokenSpeed 已合入，需开启 BF16 暂存选项。在 SM107 单卡重放 Qwen4-FP8 第 3 层，65,536-token 前缀追加 16,384 token，从选定块到注意力输出由 10.184 降至 1.480 ms。[单层重放](https://github.com/lightseekorg/tokenspeed/pull/4274)",
+        "**AMD 预填充将专家汇总并入量化通信** · TokenSpeed 已合入，需开启量化 all-reduce。在 gfx950、四路张量并行、INT8 通信下，64K 冷提示按 8,192 token 分块，合并汇总并重叠发送与归一化后，每块由 367.3 降至 348.4 ms。[固定分块计时](https://github.com/lightseekorg/tokenspeed/pull/4272)",
+        "**DeepSeek-V4.1-Flash 在 gfx950 合并解码前馈内核** · TokenSpeed 已合入。每层从注意力输出到下一层注意力输入由一次持久化内核执行，单请求解码步由 10.4 降至 9.1 ms。最多覆盖 12 行，较宽验证批仍走原路径。[逐批量测试](https://github.com/lightseekorg/tokenspeed/pull/4164)",
+        "**FLUX.2 可把 cuDNN 注意力一并录入计算图** · SGLang 已合入。单 B200、BF16、四步生成时，单次去噪前向从重放 26 段变成 1 段。512² 图像请求中位耗时由 77.32 降到 76.29 ms，1024² 的差异落在测量波动内。[分辨率与请求计时](https://github.com/sgl-project/sglang/pull/55300)",
+        "**GLM-5.3 修正张量并行下的草稿词嵌入** · TokenSpeed 已合入。原草稿按切分词表解释各卡持有的完整表，较大的 token ID 会读错行。现在草稿沿用整表，去掉一次跨卡归约，并在启动时检查分区是否一致。[触发条件与修复](https://github.com/lightseekorg/tokenspeed/pull/4259)",
+        "**Radeon 工作站可默认启动 MOSS 转写与说话人区分** · SGLang Omni 已合入。消费级 RDNA 默认用 Triton，并关闭共享内存需求过高的 Lean 解码，使 W7900D 上的常规启动可通过图捕获。[ROCm 平台策略](https://github.com/sgl-project/sglang-omni/pull/5011)",
+        "**强化学习与后训练（11 条）**",
+        "**AReaL 支持组合多个 actor 训练目标** · 已合入。策略、熵和多教师蒸馏项可分别选择掩码、权重与归约方式。Qwen3-0.6B 的同批对照中，把原策略写成单个命名目标后，226 个可训练参数的梯度完全一致。[更新与梯度对照](https://github.com/areal-project/AReaL/pull/1785)",
+        "**miles 在 TPU 上接入截断重要性采样** · 已合入。异步 GRPO 可在固定形状的填充微批量上校正旧策略样本，按行算训练与采样概率比，避免因每个回答长度不同而触发 XLA 重编译。[内置校正实现](https://github.com/radixark/miles/pull/5153)",
+        "**AReaL 可区分拒绝采样前后的 logprob 偏差** · 已合入。用同一前向同时报告全部 token 和保留 token 的差异。若整步全被拒绝，则保留集不产生观测值，便于识别过滤造成的指标变化。[指标定义](https://github.com/areal-project/AReaL/pull/2056)",
+        "**miles 的 Kubernetes 引擎可共享采样输出** · 已合入。引擎获知实际 Pod 地址后再连接集群内 Mooncake 主节点，解决生成命令时只能得到通配地址的问题。8 卡 H200 的输出存储测试已迁入 Kubernetes。[部署与端到端测试](https://github.com/radixark/miles/pull/5179)",
+        "**miles 为读取采样副本留出超时后的重试时间** · 已合入。多副本读取预算从 30 秒扩到 120 秒，即使首次传输耗尽 60 秒，也有时间改读存活副本。单副本读取策略保持原样。[故障时间线与测试边界](https://github.com/radixark/miles/pull/5170)",
+        "**verl 尝试在词表分片上直接算采样 logprob** · 草案。无需熵时可省去各卡收集完整词表。两张 RTX 4080 SUPER、4,096 个打包 token 的输出头前后向由 190.95 降至 82.36 ms，峰值显存由 4.108 降至 2.398 GiB。[输出头边界测试](https://github.com/verl-project/verl/pull/9053)",
+        "**verl 修正合并 LoRA 时的专家权重导出** · 待合入。FSDP 导出前拆回已打包的 MoE 专家张量，使在线 rollout 的权重同步和 Hugging Face 检查点都能按接收端预期的参数名加载。[两条导出路径](https://github.com/verl-project/verl/pull/9066)",
+        "**verl 拟在采样调用取消后保住已完成的组** · 待合入。消费者取消等待后若马上重试，旧协调器可能卡在并发检查，或提前删除组标记，使队列中已有轨迹无法采样。补丁保留可重新领取的组。[取消与重试用例](https://github.com/verl-project/verl/pull/9061)",
+        "**AReaL 修正偏好样本的跨卡拆分** · 待合入。奖励模型与 DPO 的三条训练路径显式按两条序列成组分发，确保同一提示的优选和拒选回答落在同一数据并行 rank，避免将无关回答配成一对。[配对分发条件](https://github.com/areal-project/AReaL/pull/2061)",
+        "**slime 对齐 Qwen 并行工具调用后的训练格式** · 待合入。将连续工具结果放入同一个用户回合，避免监督微调时插入推理模板中没有的额外回合标记。问题影响默认的 qwen 损失掩码。[训练样本与模板对照](https://github.com/THUDM/slime/pull/2606)",
+        "**OpenRLHF 修正长回答在正则项中的权重** · 待合入。当策略损失设为每条回答先取均值时，KL 和熵此前仍按 token 数加权。补丁让三项共用归约设置，以免长回答在正则项中占更大比重。[损失归约与回归](https://github.com/OpenRLHF/OpenRLHF/pull/1476)",
+        "**开源模型与权重（2 条）**",
+        "**Looped-Qwen4 发布循环深度适配器** · 作者已公开 MIT 权重，可直接下载。基座保持冻结，仅让中间 16 层运行两遍或三遍。Sushi 的三遍适配器为 22.8 MB，部署还需原 Qwen4 权重及支持循环的运行时。[模型卡](https://huggingface.co/sliderforthewin/Looped-Qwen4-35B-A3B) · [权重文件](https://huggingface.co/sliderforthewin/Looped-Qwen4-35B-A3B/tree/main)",
+        "**Darwin-35B-ColdWeight 开放推理核心** · 作者发布 Apache 2.0 权重，可直接下载 BF16 或 GGUF。单 GB10 的 Q4 制品约 21 GB，作者测得约 41 tok/s。外部检索系统仍为专有组件，文中问答提升使用了该系统。[发布说明](https://huggingface.co/blog/FINAL-Bench/knowledge-is-data-not-weights-coldweight-gives-a-3) · [权重文件](https://huggingface.co/FINAL-Bench/Darwin-35B-ColdWeight/tree/main)"
+      ]
+    },
+    {
+      "id": "coverage",
+      "title": {
+        "zh": "采集说明",
+        "en": "Coverage"
+      },
+      "blocks": [
+        "核心盘覆盖 12 月 4 日至 6 日的增量。Reddit 本轮返回 404，论文与权重经作者仓库、论文原文和实际文件补查。DStreamer 于 12 月 3 日提交论文，作者仓库于 4 日补上论文链接。[项目更新](https://github.com/apple-aiml-research/ml-dStreamer/commit/7f46cfda3482ea936ac36288abb6e81f3d9e54d1)"
+      ]
+    }
+  ]
+}

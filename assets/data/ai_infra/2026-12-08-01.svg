@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="660" height="478" viewBox="0 0 660 478" role="img" aria-labelledby="title desc">
+  <title id="title">两张不同尺寸的图，怎样共享一次去噪？</title>
+  <desc id="desc">演算示例。512 方图贡献四块，768 方图贡献九块，每块 256 个 token。注意力阶段按样本还原，加入 528 方图会使公约数降为一。</desc>
+  <rect x="0" y="0" width="660" height="478" rx="14" fill="#F3F7F8"/>
+  <text x="22" y="42" font-family="PingFang SC, Arial, sans-serif" font-size="26" fill="#18394B" font-weight="700">两张不同尺寸的图，怎样共享一次去噪？</text>
+  <text x="23" y="72" font-family="PingFang SC, Arial, sans-serif" font-size="16" fill="#19364A" >演算示例　每 16 × 16 像素对应 1 个图像 token</text>
+  <rect x="17" y="93" width="626" height="156" rx="10" fill="#FFFFFF"/>
+  <text x="32" y="122" font-family="PingFang SC, Arial, sans-serif" font-size="19" fill="#173A4B" font-weight="700">逐 token 的投影合批执行</text>
+  <text x="32" y="159" font-family="PingFang SC, Arial, sans-serif" font-size="17" fill="#19364A" >A　512² → 1,024</text>
+  <text x="32" y="199" font-family="PingFang SC, Arial, sans-serif" font-size="17" fill="#19364A" >B　768² → 2,304</text>
+  <rect x="220" y="139" width="28" height="25" rx="3" fill="#077D74"/>
+  <rect x="252" y="139" width="28" height="25" rx="3" fill="#077D74"/>
+  <rect x="284" y="139" width="28" height="25" rx="3" fill="#077D74"/>
+  <rect x="316" y="139" width="28" height="25" rx="3" fill="#077D74"/>
+  <rect x="220" y="179" width="28" height="25" rx="3" fill="#39729F"/>
+  <rect x="252" y="179" width="28" height="25" rx="3" fill="#39729F"/>
+  <rect x="284" y="179" width="28" height="25" rx="3" fill="#39729F"/>
+  <rect x="316" y="179" width="28" height="25" rx="3" fill="#39729F"/>
+  <rect x="348" y="179" width="28" height="25" rx="3" fill="#39729F"/>
+  <rect x="380" y="179" width="28" height="25" rx="3" fill="#39729F"/>
+  <rect x="412" y="179" width="28" height="25" rx="3" fill="#39729F"/>
+  <rect x="444" y="179" width="28" height="25" rx="3" fill="#39729F"/>
+  <rect x="476" y="179" width="28" height="25" rx="3" fill="#39729F"/>
+  <text x="32" y="231" font-family="PingFang SC, Arial, sans-serif" font-size="16" fill="#19364A" >最大公约数为 256。每格 256 个 token，4 + 9 = 13 块。</text>
+  <rect x="17" y="261" width="626" height="121" rx="10" fill="#FFFFFF"/>
+  <text x="32" y="291" font-family="PingFang SC, Arial, sans-serif" font-size="19" fill="#173A4B" font-weight="700">联合注意力按样本还原</text>
+  <rect x="32" y="305" width="218" height="29" rx="4" fill="#D9EFE9"/>
+  <rect x="255" y="305" width="370" height="29" rx="4" fill="#DEEAF4"/>
+  <text x="44" y="326" font-family="PingFang SC, Arial, sans-serif" font-size="15" fill="#19364A" >A 的文本 16 + 图像 1,024</text>
+  <text x="268" y="326" font-family="PingFang SC, Arial, sans-serif" font-size="15" fill="#19364A" >B 的文本 16 + 图像 2,304</text>
+  <text x="32" y="361" font-family="PingFang SC, Arial, sans-serif" font-size="16" fill="#19364A" >假设每图各有 16 个文本 token，序列边界为 0、1,040、3,360。</text>
+  <rect x="17" y="394" width="626" height="66" rx="8" fill="#FAEBCF"/>
+  <text x="32" y="422" font-family="PingFang SC, Arial, sans-serif" font-size="16" fill="#19364A" >若第三张图是 528²，其图像 token 数为 33² = 1,089。</text>
+  <text x="32" y="448" font-family="PingFang SC, Arial, sans-serif" font-size="16" fill="#19364A" >三者公约数降为 1，低于每块至少 256 的默认门槛，无法加入此批。</text>
+</svg>
