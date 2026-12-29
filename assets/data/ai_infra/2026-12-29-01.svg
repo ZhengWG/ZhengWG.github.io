@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="780" height="298" viewBox="0 0 780 298">
+  <rect x="0" y="0" width="780" height="298" rx="16" fill="#f4f7f9" />
+  <text font-family="sans-serif" fill="#16334a" x="25" y="38" font-size="23" font-weight="bold">MAGI-2 如何保护跨模态边界块</text>
+    <text font-family="sans-serif" fill="#16334a" x="25" y="70" font-size="16">回归用例：319 个 token，前 129 个为视频，每块 64 个；位置从 0 起算。</text>
+    <rect font-family="sans-serif" fill="#c5eade" x="25" y="101" width="139" height="75" rx="8" />
+    <rect font-family="sans-serif" fill="#c5eade" x="173" y="101" width="139" height="75" rx="8" />
+    <rect font-family="sans-serif" fill="#ffe4ab" x="321" y="101" width="139" height="75" rx="8" stroke="#a56a00" stroke-width="2" />
+    <rect font-family="sans-serif" fill="#ffedcc" x="469" y="101" width="139" height="75" rx="8" />
+    <rect font-family="sans-serif" fill="#ffedcc" x="617" y="101" width="139" height="75" rx="8" />
+    <text font-family="sans-serif" fill="#16334a" text-anchor="middle" font-size="16" x="94" y="131">0–63</text><text font-family="sans-serif" fill="#16334a" text-anchor="middle" font-size="16" x="94" y="157">纯视频</text>
+      <text font-family="sans-serif" fill="#16334a" text-anchor="middle" font-size="16" x="242" y="131">64–127</text><text font-family="sans-serif" fill="#16334a" text-anchor="middle" font-size="16" x="242" y="157">纯视频</text>
+      <text font-family="sans-serif" fill="#16334a" text-anchor="middle" font-size="16" x="390" y="131">128–191</text><text font-family="sans-serif" fill="#16334a" text-anchor="middle" font-size="16" x="390" y="157">视频 + 其他</text>
+      <text font-family="sans-serif" fill="#16334a" text-anchor="middle" font-size="16" x="538" y="131">192–255</text><text font-family="sans-serif" fill="#16334a" text-anchor="middle" font-size="16" x="538" y="157">其他</text>
+      <text font-family="sans-serif" fill="#16334a" text-anchor="middle" font-size="16" x="686" y="131">256–318</text><text font-family="sans-serif" fill="#16334a" text-anchor="middle" font-size="16" x="686" y="157">其他</text>
+    <path font-family="sans-serif" fill="none" d="M25 184 v7 h287 v-7" stroke="#257659" stroke-width="2" />
+    <path font-family="sans-serif" fill="none" d="M321 184 v7 h435 v-7" stroke="#a56a00" stroke-width="2" />
+    <text font-family="sans-serif" fill="#16334a" x="169" y="218" text-anchor="middle" font-size="16">可进入近似筛选</text>
+    <text font-family="sans-serif" fill="#16334a" x="538" y="218" text-anchor="middle" font-size="16">边界块起，均保留逐 token 计算</text>
+    <text font-family="sans-serif" fill="#16334a" x="25" y="259" font-size="17" font-weight="bold">第一个非视频 token 在位置 129，落入块 2（⌊129 / 64⌋ = 2）。</text>
+    <text font-family="sans-serif" fill="#16334a" x="25" y="282" font-size="14">稠密基线逐对计算全部块；Sol-Attn 仅对符合条件的视频块对采用近似。</text>
+  </svg>

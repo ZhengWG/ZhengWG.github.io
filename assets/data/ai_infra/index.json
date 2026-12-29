@@ -1,8 +1,13 @@
 {
   "schema_version": 1,
-  "latest": "2026-12-27",
+  "latest": "2026-12-29",
   "language": "zh-Hans",
   "reports": [
+    {
+      "date": "2026-12-29",
+      "file": "2026-12-29.json",
+      "items": 46
+    },
     {
       "date": "2026-12-27",
       "file": "2026-12-27.json",
@@ -67,11 +72,6 @@
       "date": "2026-12-08",
       "file": "2026-12-08.json",
       "items": 46
-    },
-    {
-      "date": "2026-12-07",
-      "file": "2026-12-07.json",
-      "items": 47
     }
   ],
   "repos": [
@@ -367,6 +367,11 @@
     },
     {
       "repo": "rizagp/inferzero",
+      "prs": false,
+      "releases": true
+    },
+    {
+      "repo": "oktin-labs/oktin",
       "prs": false,
       "releases": true
     }
