@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 540" role="img" aria-labelledby="title desc">
+  <title id="title">Three interaction clocks: Chat Completions, turn-based duplex, native duplex</title>
+  <desc id="desc">The same correction — not the plane, the bird on the left — lands as a second request, a new session turn, or in-flight model compute.</desc>
+  <defs>
+    <style>.t{font-family:ui-sans-serif,system-ui,sans-serif}</style>
+    <linearGradient id="paper" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fbfbf8"/><stop offset="1" stop-color="#f2f2ec"/>
+    </linearGradient>
+    <filter id="card" x="-2%" y="-6%" width="104%" height="116%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3.5" flood-color="#202622" flood-opacity="0.06"/>
+    </filter>
+  </defs>
+  <rect width="920" height="540" fill="url(#paper)"/>
+  <text class="t" x="32" y="32" font-size="18" font-weight="700" fill="#202622">One correction, three clocks</text>
+  <text class="t" x="32" y="52" font-size="12" fill="#676d67">User: what is that? → assistant starts on the plane → user: no, the bird on the left</text>
+
+  <g filter="url(#card)">
+    <rect x="24" y="70" width="872" height="132" rx="14" fill="#fff" stroke="#e6e4de"/>
+  </g>
+  <rect x="24" y="70" width="8" height="132" rx="4" fill="#534ab7"/>
+  <text class="t" x="48" y="94" font-size="13" font-weight="650" fill="#534ab7">Chat Completions</text>
+  <text class="t" x="48" y="112" font-size="11" fill="#676d67">Each POST pins its input. A correction can only enter the next request.</text>
+  <line x1="48" y1="136" x2="872" y2="136" stroke="#eeeae3" stroke-width="8" stroke-linecap="round"/>
+  <rect x="48" y="126" width="210" height="20" rx="6" fill="#eeedfe" stroke="#c9c4ee"/>
+  <text class="t" x="153" y="140" text-anchor="middle" font-size="11" fill="#534ab7">Req 1 · “what is that?”</text>
+  <rect x="268" y="126" width="268" height="20" rx="6" fill="#f4f2fc" stroke="#d5d1ef" stroke-dasharray="3 2"/>
+  <text class="t" x="402" y="140" text-anchor="middle" font-size="11" fill="#534ab7">Streaming reply: still on the plane</text>
+  <rect x="548" y="126" width="220" height="20" rx="6" fill="#e1f5ee" stroke="#9dcec3"/>
+  <text class="t" x="658" y="140" text-anchor="middle" font-size="11" fill="#0f766e">Req 2 · correction as a new request</text>
+  <text class="t" x="48" y="176" font-size="11" fill="#676d67">Connections may run in parallel, but they share no playback, tools, or visual window</text>
+
+  <g filter="url(#card)">
+    <rect x="24" y="216" width="872" height="140" rx="14" fill="#fff" stroke="#e6e4de"/>
+  </g>
+  <rect x="24" y="216" width="8" height="140" rx="4" fill="#b45309"/>
+  <text class="t" x="48" y="240" font-size="13" font-weight="650" fill="#b45309">Turn-based duplex · Qwen3-Omni / AURA</text>
+  <text class="t" x="48" y="258" font-size="11" fill="#676d67">One WebSocket. After Server VAD interrupts, the correction enters the next turn.</text>
+  <rect x="48" y="274" width="720" height="22" rx="6" fill="#fff4e6" stroke="#efd3b0"/>
+  <text class="t" x="408" y="289" text-anchor="middle" font-size="11" fill="#9a3412">One duplex session · mic and camera stay open</text>
+  <rect x="70" y="306" width="196" height="20" rx="6" fill="#eeedfe"/>
+  <text class="t" x="168" y="320" text-anchor="middle" font-size="10" fill="#534ab7">Turn 1 · describing the plane</text>
+  <rect x="276" y="306" width="132" height="20" rx="6" fill="#faece7"/>
+  <text class="t" x="342" y="320" text-anchor="middle" font-size="10" fill="#993c1d">speech_started · stop play</text>
+  <rect x="418" y="306" width="112" height="20" rx="6" fill="#ffe8cc"/>
+  <text class="t" x="474" y="320" text-anchor="middle" font-size="10" fill="#9a3412">silence → commit</text>
+  <rect x="540" y="306" width="210" height="20" rx="6" fill="#e1f5ee"/>
+  <text class="t" x="645" y="320" text-anchor="middle" font-size="10" fill="#0f766e">Turn 2 · bird, on calibrated history</text>
+  <text class="t" x="48" y="342" font-size="11" fill="#676d67">Client clears the playback queue; server cancels in-flight generation; playback.ack decides how much assistant text is kept</text>
+
+  <g filter="url(#card)">
+    <rect x="24" y="370" width="872" height="154" rx="14" fill="#fff" stroke="#d7ebe4"/>
+  </g>
+  <rect x="24" y="370" width="8" height="154" rx="4" fill="#0f766e"/>
+  <text class="t" x="48" y="394" font-size="13" font-weight="650" fill="#0f766e">Native duplex · MiniCPM-o 4.5 / Haru / PersonaPlex</text>
+  <text class="t" x="48" y="412" font-size="11" fill="#676d67">New input enters in-flight compute. The model chooses SPEAK / LISTEN.</text>
+  <rect x="48" y="428" width="720" height="22" rx="6" fill="#e1f5ee" stroke="#9dcec3"/>
+  <text class="t" x="408" y="443" text-anchor="middle" font-size="11" fill="#0f766e">Same session · listen and speak overlap</text>
+  <rect x="70" y="458" width="236" height="20" rx="6" fill="#eeedfe"/>
+  <text class="t" x="188" y="472" text-anchor="middle" font-size="10" fill="#534ab7">SPEAK · still on the plane</text>
+  <rect x="226" y="484" width="220" height="20" rx="6" fill="#faece7"/>
+  <text class="t" x="336" y="498" text-anchor="middle" font-size="10" fill="#993c1d">user barge-in + new camera frame</text>
+  <rect x="456" y="458" width="88" height="20" rx="6" fill="#fff1c2"/>
+  <text class="t" x="500" y="472" text-anchor="middle" font-size="10" fill="#92400e">LISTEN</text>
+  <rect x="554" y="458" width="176" height="20" rx="6" fill="#e1f5ee"/>
+  <text class="t" x="642" y="472" text-anchor="middle" font-size="10" fill="#0f766e">SPEAK · switch to the bird</text>
+  <text class="t" x="48" y="514" font-size="11" fill="#676d67">A model yield does not drain the client buffer. Stopping playback is still a client action.</text>
+</svg>

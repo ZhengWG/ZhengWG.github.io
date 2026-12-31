@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 420" role="img" aria-labelledby="title desc">
+  <title id="title">Realtime Omni 瓶颈从单步 Decode 挪到阶段交接</title>
+  <desc id="desc">Thinker 一份理解，Talker 和 Code2Wav 各两份副本，异步分块交接。用户听到的首包卡在最慢的那次交接。</desc>
+  <defs>
+    <style>.t{font-family:ui-sans-serif,system-ui,"PingFang SC","Noto Sans SC",sans-serif}</style>
+    <linearGradient id="paper" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fbfbf8"/><stop offset="1" stop-color="#f2f2ec"/>
+    </linearGradient>
+    <filter id="card" x="-3%" y="-4%" width="106%" height="112%">
+      <feDropShadow dx="0" dy="3" stdDeviation="3.5" flood-color="#202622" flood-opacity="0.07"/>
+    </filter>
+    <marker id="arrT" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0 1.2 L9 5 L0 8.8 z" fill="#0f766e"/>
+    </marker>
+  </defs>
+  <rect width="920" height="420" fill="url(#paper)"/>
+  <text class="t" x="32" y="32" font-size="18" font-weight="700" fill="#202622">瓶颈不在再抠一个 GEMM，在阶段之间的队列</text>
+  <text class="t" x="32" y="52" font-size="12" fill="#676d67">Qwen3-Omni-30B-A3B · 3 卡 · 64 并发：2.2 → 11.7 req/s，首包 5884 → 632 ms。</text>
+
+  <g filter="url(#card)">
+    <rect x="24" y="74" width="220" height="214" rx="14" fill="#fff" stroke="#d5d1ef"/>
+  </g>
+  <rect x="24" y="74" width="8" height="214" rx="4" fill="#534ab7"/>
+  <text class="t" x="134" y="106" text-anchor="middle" font-size="14" font-weight="650" fill="#534ab7">Thinker × 1</text>
+  <rect x="44" y="122" width="180" height="28" rx="14" fill="#eeedfe"/>
+  <text class="t" x="134" y="141" text-anchor="middle" font-size="11" fill="#4338ca">理解瓶颈</text>
+  <text class="t" x="134" y="174" text-anchor="middle" font-size="11" fill="#676d67">文本 · 视觉 KV</text>
+  <text class="t" x="134" y="194" text-anchor="middle" font-size="11" fill="#676d67">APC + 增量窗口</text>
+  <text class="t" x="134" y="226" text-anchor="middle" font-size="11" fill="#534ab7">最优 batch 偏小</text>
+  <text class="t" x="134" y="246" text-anchor="middle" font-size="11" fill="#676d67">SLO 看 TTFT</text>
+
+  <line x1="244" y1="181" x2="292" y2="181" stroke="#0f766e" stroke-width="1.6" marker-end="url(#arrT)"/>
+  <rect x="248" y="148" width="44" height="28" rx="8" fill="#e1f5ee"/>
+  <text class="t" x="270" y="166" text-anchor="middle" font-size="9" fill="#0f766e">Chunk</text>
+
+  <g filter="url(#card)">
+    <rect x="296" y="74" width="276" height="214" rx="14" fill="#fff" stroke="#b7ddd4"/>
+  </g>
+  <rect x="296" y="74" width="8" height="214" rx="4" fill="#0f766e"/>
+  <text class="t" x="434" y="106" text-anchor="middle" font-size="14" font-weight="650" fill="#0f766e">Talker × 2</text>
+  <rect x="316" y="124" width="108" height="56" rx="10" fill="#e1f5ee" stroke="#9dcec3"/>
+  <text class="t" x="370" y="146" text-anchor="middle" font-size="11" font-weight="650" fill="#0f766e">replica 0</text>
+  <text class="t" x="370" y="164" text-anchor="middle" font-size="10" fill="#676d67">codec token</text>
+  <rect x="436" y="124" width="108" height="56" rx="10" fill="#e1f5ee" stroke="#9dcec3"/>
+  <text class="t" x="490" y="146" text-anchor="middle" font-size="11" font-weight="650" fill="#0f766e">replica 1</text>
+  <text class="t" x="490" y="164" text-anchor="middle" font-size="10" fill="#676d67">多帧 decode</text>
+  <text class="t" x="434" y="210" text-anchor="middle" font-size="11" fill="#0f766e">流式瓶颈</text>
+  <text class="t" x="434" y="232" text-anchor="middle" font-size="11" fill="#676d67">一份拖住整条会话</text>
+
+  <line x1="572" y1="181" x2="620" y2="181" stroke="#0f766e" stroke-width="1.6" marker-end="url(#arrT)"/>
+  <rect x="576" y="148" width="44" height="28" rx="8" fill="#e1f5ee"/>
+  <text class="t" x="598" y="166" text-anchor="middle" font-size="9" fill="#0f766e">Output</text>
+
+  <g filter="url(#card)">
+    <rect x="624" y="74" width="272" height="214" rx="14" fill="#fff" stroke="#efd3b0"/>
+  </g>
+  <rect x="624" y="74" width="8" height="214" rx="4" fill="#c2410c"/>
+  <text class="t" x="760" y="106" text-anchor="middle" font-size="14" font-weight="650" fill="#c2410c">Code2Wav × 2</text>
+  <rect x="644" y="124" width="108" height="56" rx="10" fill="#fff4e6" stroke="#efd3b0"/>
+  <text class="t" x="698" y="146" text-anchor="middle" font-size="11" font-weight="650" fill="#c2410c">replica 0</text>
+  <text class="t" x="698" y="164" text-anchor="middle" font-size="10" fill="#676d67">波形</text>
+  <rect x="764" y="124" width="108" height="56" rx="10" fill="#fff4e6" stroke="#efd3b0"/>
+  <text class="t" x="818" y="146" text-anchor="middle" font-size="11" font-weight="650" fill="#c2410c">replica 1</text>
+  <text class="t" x="818" y="164" text-anchor="middle" font-size="10" fill="#676d67">组批 / Graph</text>
+  <text class="t" x="760" y="210" text-anchor="middle" font-size="11" fill="#c2410c">用户听到的首包</text>
+  <text class="t" x="760" y="232" text-anchor="middle" font-size="11" fill="#676d67">卡在最慢的交接</text>
+
+  <g filter="url(#card)">
+    <rect x="24" y="306" width="872" height="88" rx="14" fill="#fff" stroke="#e6e4de"/>
+  </g>
+  <text class="t" x="460" y="340" text-anchor="middle" font-size="13" font-weight="650" fill="#202622">CUDA Graph 仍必要，但是阶段内的事</text>
+  <text class="t" x="460" y="364" text-anchor="middle" font-size="12" fill="#676d67">更值得花时间的地方已经转到：阶段间的队列 + 会话级调度。这和 PD 分离是同一句话，阶段名换成了 Thinker / Talker / Code2Wav。</text>
+</svg>

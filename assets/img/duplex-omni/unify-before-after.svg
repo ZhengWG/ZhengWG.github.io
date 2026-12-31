@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 430" role="img" aria-labelledby="title desc">
+  <title id="title">统一之前两套会话状态机，统一之后只剩一层权威</title>
+  <desc id="desc">左边 serving 和 engine 各持一份会话；改一次打断要对三条路径。右边 handler 只做传输，DuplexEngineSession 活在 runner 上。</desc>
+  <defs>
+    <style>.t{font-family:ui-sans-serif,system-ui,"PingFang SC","Noto Sans SC",sans-serif}</style>
+    <linearGradient id="paper" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fbfbf8"/><stop offset="1" stop-color="#f2f2ec"/>
+    </linearGradient>
+    <linearGradient id="coralHead" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#faece7"/><stop offset="1" stop-color="#fff"/>
+    </linearGradient>
+    <linearGradient id="tealHead" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#e1f5ee"/><stop offset="1" stop-color="#fff"/>
+    </linearGradient>
+    <filter id="card" x="-3%" y="-4%" width="106%" height="112%">
+      <feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#202622" flood-opacity="0.07"/>
+    </filter>
+    <clipPath id="leftCard"><rect x="24" y="74" width="420" height="330" rx="14"/></clipPath>
+    <clipPath id="rightCard"><rect x="476" y="74" width="420" height="330" rx="14"/></clipPath>
+  </defs>
+  <rect width="920" height="430" fill="url(#paper)"/>
+  <text class="t" x="32" y="34" font-size="18" font-weight="700" fill="#202622">统一框架到底统一了什么</text>
+  <text class="t" x="32" y="54" font-size="12" fill="#676d67">RFC #7181：会话只能有一个主人。两份状态机，改一次打断要对三次 fence。</text>
+
+  <g filter="url(#card)">
+    <rect x="24" y="74" width="420" height="330" rx="14" fill="#fff" stroke="#e6e4de"/>
+  </g>
+  <g clip-path="url(#leftCard)">
+    <rect x="24" y="74" width="8" height="330" fill="#993c1d"/>
+    <rect x="32" y="74" width="412" height="44" fill="url(#coralHead)"/>
+  </g>
+  <text class="t" x="238" y="101" text-anchor="middle" font-size="13" font-weight="650" fill="#993c1d">以前 · 两套账</text>
+
+  <rect x="48" y="136" width="372" height="72" rx="10" fill="#faece7" stroke="#e8cfc6"/>
+  <text class="t" x="234" y="164" text-anchor="middle" font-size="12" font-weight="650" fill="#993c1d">Serving 状态机 #1</text>
+  <text class="t" x="234" y="184" text-anchor="middle" font-size="11" fill="#7f1d1d">handler 里跑 DuplexSession · 1900+ 行</text>
+  <rect x="48" y="220" width="372" height="72" rx="10" fill="#fff4e6" stroke="#efd3b0"/>
+  <text class="t" x="234" y="248" text-anchor="middle" font-size="12" font-weight="650" fill="#c2410c">Engine 状态机 #2</text>
+  <text class="t" x="234" y="268" text-anchor="middle" font-size="11" fill="#9a3412">Orchestrator 再持一份 RuntimeState</text>
+  <text class="t" x="234" y="316" text-anchor="middle" font-size="12" fill="#676d67">WebSocket · RPC · Orchestrator</text>
+  <rect x="96" y="332" width="228" height="28" rx="14" fill="#faece7"/>
+  <text class="t" x="210" y="351" text-anchor="middle" font-size="12" font-weight="650" fill="#993c1d">三条路径各自对 fence</text>
+  <text class="t" x="234" y="384" text-anchor="middle" font-size="11" fill="#676d67">模型还要同时维护 extension + adapter</text>
+
+  <circle cx="460" cy="240" r="18" fill="#202622"/>
+  <text class="t" x="460" y="245" text-anchor="middle" font-size="10" font-weight="700" fill="#fff">→</text>
+
+  <g filter="url(#card)">
+    <rect x="476" y="74" width="420" height="330" rx="14" fill="#fff" stroke="#d7ebe4"/>
+  </g>
+  <g clip-path="url(#rightCard)">
+    <rect x="476" y="74" width="8" height="330" fill="#0f766e"/>
+    <rect x="484" y="74" width="412" height="44" fill="url(#tealHead)"/>
+  </g>
+  <text class="t" x="690" y="101" text-anchor="middle" font-size="13" font-weight="650" fill="#0f766e">现在 · 一层权威</text>
+
+  <rect x="500" y="136" width="372" height="56" rx="10" fill="#eeedfe" stroke="#c9c4ee"/>
+  <text class="t" x="686" y="158" text-anchor="middle" font-size="12" font-weight="650" fill="#534ab7">Transport · handler 只做传输</text>
+  <text class="t" x="686" y="176" text-anchor="middle" font-size="11" fill="#4338ca">socket · 编解码 · resume / replay</text>
+  <rect x="500" y="204" width="372" height="92" rx="10" fill="#e1f5ee" stroke="#9dcec3"/>
+  <text class="t" x="686" y="232" text-anchor="middle" font-size="12" font-weight="650" fill="#0f766e">DuplexEngineSession × 1</text>
+  <text class="t" x="686" y="252" text-anchor="middle" font-size="11" fill="#0f766e">只被 SessionRunner 持有</text>
+  <text class="t" x="686" y="272" text-anchor="middle" font-size="11" fill="#676d67">Command 进 · Event 出 · 按轮栈零 duplex 词</text>
+  <rect x="500" y="308" width="372" height="56" rx="10" fill="#f7fffc" stroke="#b7ddd4"/>
+  <text class="t" x="686" y="330" text-anchor="middle" font-size="12" font-weight="650" fill="#202622">一个 DuplexModelPlugin / 模型</text>
+  <text class="t" x="686" y="348" text-anchor="middle" font-size="11" fill="#676d67">Native LISTEN/SPEAK 或 Turn-based VAD</text>
+</svg>
