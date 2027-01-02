@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 380" width="760" height="380" role="img" aria-labelledby="title desc">
+  <title id="title">两个独立查询合在一轮，工具等待从五秒缩到三秒</title>
+  <desc id="desc">演算示例，读索引 A 用三秒，读配置 B 用两秒。同时开始时 B 先返回，执行器在第三秒收齐响应。下一轮编码按调用 ID 恢复 A、B 顺序。</desc>
+  <rect width="760" height="380" rx="14" fill="#f5f7f6" />
+  <text x="28" y="41" font-size="25" font-weight="700" font-family="PingFang SC, sans-serif" fill="#203640">同一轮发起两个查询，省下多少等待？</text>
+  <text x="28" y="70" font-size="16" font-family="PingFang SC, sans-serif" fill="#203640">演算示例　A 读索引需 3 秒，B 读配置需 2 秒，两者输入均已知。</text>
+  <path d="M183 99 V278 M279 99 V278 M375 99 V278 M471 99 V278 M567 99 V278 M663 99 V278" stroke="#cbd8d6" stroke-width="1" font-family="PingFang SC, sans-serif" fill="#203640" />
+  <text x="27" y="151" font-size="19" font-weight="700" font-family="PingFang SC, sans-serif" fill="#203640">分两轮执行</text>
+  <rect x="183" y="119" width="288" height="43" rx="4" fill="#196c68" font-family="PingFang SC, sans-serif" />
+  <rect x="471" y="119" width="192" height="43" rx="4" fill="#875a27" font-family="PingFang SC, sans-serif" />
+  <text x="200" y="146" fill="white" font-size="17" font-family="PingFang SC, sans-serif">A　读索引</text>
+  <text x="490" y="146" fill="white" font-size="17" font-family="PingFang SC, sans-serif">B　读配置</text>
+  <text x="27" y="220" font-size="19" font-weight="700" font-family="PingFang SC, sans-serif" fill="#203640">合一轮并发</text>
+  <rect x="183" y="184" width="288" height="37" rx="4" fill="#196c68" font-family="PingFang SC, sans-serif" />
+  <rect x="183" y="225" width="192" height="37" rx="4" fill="#875a27" font-family="PingFang SC, sans-serif" />
+  <text x="200" y="209" fill="white" font-size="16" font-family="PingFang SC, sans-serif">A　读索引</text>
+  <text x="200" y="250" fill="white" font-size="16" font-family="PingFang SC, sans-serif">B　读配置</text>
+  <text x="489" y="207" fill="#155951" font-size="17" font-family="PingFang SC, sans-serif">第 3 秒收齐</text>
+  <text x="387" y="250" fill="#6a4c2a" font-size="16" font-family="PingFang SC, sans-serif">B 先返回</text>
+  <text x="26" y="292" font-size="16" font-family="PingFang SC, sans-serif" fill="#203640">工具等待（秒）</text>
+  <text x="183" y="292" text-anchor="middle" font-size="15" font-family="PingFang SC, sans-serif" fill="#203640">0</text>
+  <text x="279" y="292" text-anchor="middle" font-size="15" font-family="PingFang SC, sans-serif" fill="#203640">1</text>
+  <text x="375" y="292" text-anchor="middle" font-size="15" font-family="PingFang SC, sans-serif" fill="#203640">2</text>
+  <text x="471" y="292" text-anchor="middle" font-size="15" font-family="PingFang SC, sans-serif" fill="#203640">3</text>
+  <text x="567" y="292" text-anchor="middle" font-size="15" font-family="PingFang SC, sans-serif" fill="#203640">4</text>
+  <text x="663" y="292" text-anchor="middle" font-size="15" font-family="PingFang SC, sans-serif" fill="#203640">5</text>
+  <path d="M27 310 H732" stroke="#cbd8d6" font-family="PingFang SC, sans-serif" fill="#203640" />
+  <text x="28" y="337" font-size="16" font-family="PingFang SC, sans-serif" fill="#203640">两个结果按调用 ID 对齐，下一轮仍读 A、B。若 B 依赖 A 的输出，就得分两轮。</text>
+  <text x="28" y="362" font-size="14" fill="#526670" font-family="PingFang SC, sans-serif">图中仅计工具执行，不含模型生成、排队和网络耗时。</text>
+</svg>

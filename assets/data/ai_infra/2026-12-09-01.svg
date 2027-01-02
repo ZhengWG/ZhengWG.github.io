@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 414" role="img" aria-labelledby="title desc">
+  <title id="title">33 个 token 的 KV 分两次传给解码端</title>
+  <desc id="desc">沿用上游块映射单测，每块 16 个 token。解码端已有第一块。中间就绪时将源块 11 写入目标块 21，最后一个 token 就绪后将尾块 12 写入 22。解码须等所有必需传输完成。</desc>
+  <rect width="800" height="414" rx="12" fill="#f5f7f8"/>
+  <text x="26" y="40" font-size="25" font-weight="bold" font-family="sans-serif" fill="#163743">哪一块 KV 可以先发？</text>
+  <text x="26" y="70" font-size="16" font-family="sans-serif" fill="#475b61">全注意力层 · 单测取每块 16 个 token · 目标端只需后两块</text>
+  <text x="30" y="125" font-size="17" font-family="sans-serif" fill="#163743">源端 P</text>
+  <rect x="137" y="91" width="194" height="67" rx="5" fill="#e0e6e8"/>
+  <rect x="343" y="91" width="194" height="67" rx="5" fill="#b8e3d6"/>
+  <rect x="549" y="91" width="224" height="67" rx="5" fill="#ffe3ae"/>
+  <text x="234" y="117" text-anchor="middle" font-size="18" font-weight="bold" font-family="sans-serif" fill="#20383b">块 10</text>
+  <text x="440" y="117" text-anchor="middle" font-size="18" font-weight="bold" font-family="sans-serif" fill="#16483d">块 11</text>
+  <text x="661" y="117" text-anchor="middle" font-size="18" font-weight="bold" font-family="sans-serif" fill="#624720">块 12</text>
+  <text x="234" y="143" text-anchor="middle" font-size="15" font-family="sans-serif" fill="#35484b">第 1–16 个 token</text>
+  <text x="440" y="143" text-anchor="middle" font-size="15" font-family="sans-serif" fill="#16483d">第 17–32 个 token</text>
+  <text x="661" y="143" text-anchor="middle" font-size="15" font-family="sans-serif" fill="#624720">第 33 个 token（尾块）</text>
+  <path d="M440 160 V211 M433 204 L440 211 L447 204" stroke="#217763" fill="none" stroke-width="3"/>
+  <path d="M661 160 V211 M654 204 L661 211 L668 204" stroke="#99650f" fill="none" stroke-width="3"/>
+  <text x="30" y="250" font-size="17" font-family="sans-serif" fill="#163743">目标端 D</text>
+  <rect x="137" y="218" width="194" height="65" rx="5" fill="#e0e6e8"/>
+  <rect x="343" y="218" width="194" height="65" rx="5" fill="#b8e3d6"/>
+  <rect x="549" y="218" width="224" height="65" rx="5" fill="#ffe3ae"/>
+  <text x="234" y="257" text-anchor="middle" font-size="17" font-family="sans-serif" fill="#35484b">已有前缀，跳过</text>
+  <text x="440" y="245" text-anchor="middle" font-size="18" font-weight="bold" font-family="sans-serif" fill="#16483d">写入块 21</text>
+  <text x="440" y="269" text-anchor="middle" font-size="15" font-family="sans-serif" fill="#16483d">32 个 token 就绪时</text>
+  <text x="661" y="245" text-anchor="middle" font-size="18" font-weight="bold" font-family="sans-serif" fill="#624720">写入块 22</text>
+  <text x="661" y="269" text-anchor="middle" font-size="15" font-family="sans-serif" fill="#624720">最后一个 token 就绪时</text>
+  <path d="M26 310 H774" stroke="#c9d5d6" stroke-width="2"/>
+  <text x="26" y="342" font-size="17" font-family="sans-serif" fill="#163743">按请求传输　预填充结束后，才提交请求所需的 KV。</text>
+  <text x="26" y="380" font-size="17" font-family="sans-serif" fill="#163743">逐层传输　　整块可提前写入。D 仍须等所有必需的 KV 到齐再解码。</text>
+</svg>

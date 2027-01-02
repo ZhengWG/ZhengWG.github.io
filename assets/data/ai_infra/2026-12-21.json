@@ -1,0 +1,94 @@
+{
+  "date": "2026-12-21",
+  "language": "zh-Hans",
+  "sections": [
+    {
+      "id": "highlights",
+      "title": {
+        "zh": "今日要点",
+        "en": "Highlights"
+      },
+      "blocks": [
+        "并发聊天服务可以用主存换回多轮对话的首 token 延迟。Ocak 0.14 在空出的执行槽里恢复上一轮已算完的模型状态。维护者用 12 GB RX 6700 XT 同时续写两段 Qwen4 对话，开启复用后，续轮首 token 从 9.4–11.1 秒降至 2.0–2.5 秒，两组贪心输出逐字节一致。这个默认关闭的选项值得先用于经常追加消息的长会话，收益取决于旧历史是否完整匹配、快照是否仍在主存。[发布说明](https://github.com/Mechres/ocak/releases/tag/v0.14.0) · [实卡对照](https://github.com/Mechres/ocak/pull/18#issuecomment-7912640069)"
+      ]
+    },
+    {
+      "id": "deep_read",
+      "title": {
+        "zh": "技术深读",
+        "en": "Technical deep dives"
+      },
+      "blocks": [
+        "**聊天换了执行槽，哪些历史还能接着算？** · Ocak 0.14 已发布。Qwen4 的并发请求结束时，可以把该槽的注意力和循环状态保存到主存。下一轮即使分到另一个槽，只要完整接续已保存的历史，就能恢复状态，跳过这一段预填充。只采样出来、还没走过前向的末尾 token 要从快照记录中扣掉，否则新请求会以为模型已读过它。[保存与恢复实现](https://github.com/Mechres/ocak/blob/5571f4344f82fcc4913f3ccc440f69764c0d50f4/crates/ocak-engine/src/engine.rs#L4082-L4141)\n↳ **沿单测走两次。** 图中主存有长度 3 和 5 的快照。输入为 1 至 6 时，前五个完全相同，只算第六个。删去第六个再发，长度 5 的快照与输入等长，恢复后没有末尾 token 可用于计算下一步分数，只能用长度 3 的快照，再算 4 和 5。中途编辑过的历史也按这个规则找更短的完整匹配。这是匹配函数的短序列单测，实际服务默认只保存至少 256 个 token 的历史，最多保留 4 份。[匹配条件与默认值](https://github.com/Mechres/ocak/blob/5571f4344f82fcc4913f3ccc440f69764c0d50f4/crates/ocak-engine/src/engine.rs#L3490-L3533) · [回归用例](https://github.com/Mechres/ocak/blob/5571f4344f82fcc4913f3ccc440f69764c0d50f4/crates/ocak-engine/src/engine.rs#L4619-L4632)\n↳ **收益发生在续轮。** 维护者在 Linux/RADV、单张 RX 6700 XT 上运行 Qwen4-35B-A3B UD-IQ4_XS。两条约 5,300 和 3,900 token 的请求同时贪心生成 48 个 token，再各续写两轮。打开跨槽复用后，两轮均命中，首 token 从关闭时的 9.4–11.1 秒降至 2.0–2.5 秒。实验未给出冷启动吞吐或大量会话挤占主存时的尾延迟。部署时可把追加、改写和首次访问分开重放，同时记录命中长度、主存峰值和首 token 的 P95。[维护者的逐轮对照](https://github.com/Mechres/ocak/pull/18#issuecomment-7912640069)"
+      ],
+      "diagrams": {
+        "0": {
+          "alt": "同一对快照遇到六个 token 的输入可以复用五个，遇到五个 token 的输入只能复用三个。",
+          "file": "2026-12-21-01.svg"
+        }
+      }
+    },
+    {
+      "id": "updates",
+      "title": {
+        "zh": "其他动态",
+        "en": "Other updates"
+      },
+      "blocks": [
+        "**推理引擎与服务（14 条）**",
+        "**TensorRT-LLM 发布 1.4.0 RC8** · 候选版在 GB300 上默认通过 Modeling V2 服务 BF16、FP8 的 Qwen4-35B-A3B。上线压测要覆盖单条超长请求：发行说明记录了启用分块预填充时，请求超出默认 V2 缓存容量可能导致整个服务停止响应。[发行说明](https://github.com/NVIDIA/TensorRT-LLM/releases/tag/v1.4.0rc8)",
+        "**vLLM 提前为排队请求保存共同前缀** · 评审中。四条请求同时问同一份冷文档，RTX PRO 5000 上的 27B 模型少算一次 32,448 token 预填充，输出从 18.24 升到 30.12 token/s。按基线较疏的到达时刻重放，增益仅 0.58%。[队列条件与对照](https://github.com/vllm-project/vllm/pull/75931)",
+        "**vLLM 让并行采样共用一次 Mooncake 回填** · 评审中，默认等待时间为零。单卡回环 TCP、每个提示生成四个候选时，开启 250 毫秒等待使每窗口读取从 32 次减到 8 次，吞吐从 141.24 升至 187.27 token/s。混合流量仅从 28.64 升至 28.65。[实测](https://github.com/vllm-project/vllm/pull/75929)",
+        "**TokenSpeed 扩大同一主存池能容纳的历史** · 已合入，需显式开启。对单 rank 本地二级缓存的完整注意力 KV 做无损 Huffman 压缩。按 Qwen3.8 多轮轨迹构造的混合负载中，可存 KV 块从 77,537 增至 89,354–90,636，取决于写入预留量。[容量与逐字节回读](https://github.com/lightseekorg/tokenspeed/pull/4678)",
+        "**llama.cpp 支持把稀疏注意力 KV 留在映射文件** · 已发构建 b13576。DeepSeek、GLM 等支持的稀疏层启用该选项后，由 CPU 按索引取出选中的行，再送往设备计算注意力。部署预算由整窗显存转向页缓存与按行搬运。[实现与适用模型](https://github.com/ggml-org/llama.cpp/releases/tag/b13576)",
+        "**vLLM Semantic Router 发布九套路由配置** · 软件工程配置可把规划、执行和摘要送往不同档位，工具调用沿用发起它的指令所选模型。官方完成七种客户端、三种后端组合的 189 项配置检查，业务成本与成功率仍需用实际会话测量。[官方说明](https://vllm.ai/blog/2026-12-21-vllm-sr-recipes)",
+        "**Mooncake 让过时的热点及时让出缓存** · 已合入。V2 默认策略会衰减历史访问次数，但久未访问的对象原先仍可能留在高优先级。现在后台会把它们移入更容易被驱逐的队列，避免先清掉较新的对象。[策略与测试](https://github.com/kvcache-ai/Mooncake/pull/6746)",
+        "**TokenSpeed 按等待时间提高长提示的调度优先级** · 已合入。在短预填充优先模式下可显式指定等待秒数，超过阈值的首块按提交顺序优先。仍须满足缓存容量限制，要求每副本只有一个调度 rank。[调度规则](https://github.com/lightseekorg/tokenspeed/pull/4746)",
+        "**TokenSpeed 提议让短请求搭上长提示的当前批次** · 草案。融合服务上，长提示可让出部分预填充配额，使短提示在下一轮解码前完成。总计算量不变，长提示可能多等一轮，必须显式设置让出的 token 数与轮数。[分块示例](https://github.com/lightseekorg/tokenspeed/pull/4976)",
+        "**vLLM-Omni 改进流式语音克隆的首包时间** · 评审中，本轮补上权重加载后的缓冲区初始化。Qwen3-TTS 在 16 并发、384 个不同参考音频的首轮中，单张 A100 的首包中位数从 196.2 降至 171.2 毫秒，昇腾 A3 从 280.3 降至 184.9 毫秒。两端仍有播放断续。[性能与音质对照](https://github.com/vllm-project/vllm-omni/pull/12480)",
+        "**vLLM 并发转写长音频的多个切片** · 评审中，本轮补齐流式取消的传播。切片可同时入引擎，结果按原顺序发出。单张 H100、平均约 19 分钟的电话录音上，三个并发档的流式实时倍率达到原来的 2.95–6.45 倍。[长录音测试](https://github.com/vllm-project/vllm/pull/75341)",
+        "**DGPP 为 DeepSeek-V4.1-Flash-1214 接入图像输入** · 0.4.12 已发布。两台或四台 Spark 的支持配置可在流式对话和草稿解码中接图，每个 rank 需多留约 1.1 GiB。两种权重格式各测 15 例，视觉编码输出与官方 CUDA 实现逐位一致。[发行与验证](https://github.com/HawkBearPig/dgpp/releases/tag/v0.4.12)",
+        "**llama.cpp 在加载模型时预热 MoE 专家缓存** · 已发构建 b13563，默认开启。首次提示到达前先填充专家缓存，把部分首请求开销移到启动阶段。优先考虑启动时间的部署可关闭预热。[构建说明](https://github.com/ggml-org/llama.cpp/releases/tag/b13563)",
+        "**TurboReflect 在生成、反馈和改写间接续 KV** · 今日 HF 论文榜收录。后续阶段优先回到持有上下文的实例，并按实际验证耗时选择草稿长度。论文在内部离线批量基准上报告，即使 vLLM 同开量化、投机和分离式服务，最优配置的成本仍可降至对照组的约 1/2.7。[实验与代码](https://arxiv.org/abs/2612.27680)",
+        "**内核、硬件与端侧（12 条）**",
+        "**TokenSpeed 降低 Blackwell 小批量草稿验证延迟** · 已合入。四张 GB200 服务 DeepSeek-V4.1-Flash，融合输出投影、专家归约等操作后，128K 上下文、单请求贪心生成的每 token 延迟从 1.024 降至 0.818 毫秒。四并发从 1.199 降至 1.072 毫秒。[端到端测量](https://github.com/lightseekorg/tokenspeed/pull/4941)",
+        "**SGLang 为 B200 扩散模型按形状选注意力内核** · 已合入。大块 BF16 自注意力可自动选用 FlashInfer CuTe DSL，小头数、短 KV 或精确模式沿用原路径。四张 B200 生成 81 帧 720p 的 Wan2.2 视频，40 步从 101.38 秒降至 96.60 秒。[选择条件与整段耗时](https://github.com/sgl-project/sglang/pull/59780)",
+        "**Penny Royal 在一张 96 GB 显卡上容纳更多长会话** · 3.3 系列已发布。RTX PRO 6000 服务 Qwen3.8 Flash-Next NVFP4，整卡 KV 池从 133.6 万增至 151.3 万 token，单请求上限仍为 524,288。3.3.1 的图文回放在 493,837 个输入 token 中复用了 493,824 个。[容量对照](https://github.com/jpezzulli/pennyroyal/releases/tag/pennyroyal-v3.3.0) · [回放验收](https://github.com/jpezzulli/pennyroyal/releases/tag/pennyroyal-v3.3.1)",
+        "**oMLX 让两个并发请求共用 Lightning MTP** · 0.8.8 已发布。Mistral 5 NemoChonk Nano、oQ4e 量化、采样解码下，M5 Ultra 的双请求总速从 155.9 升到 199.6 token/s。单请求从 134.1 升到 138.9。每项为两轮均值。[分设备实测](https://github.com/jundot/omlx/releases/tag/v0.8.8)",
+        "**inferzero 允许独显直接读取主存专家权重** · 12.21.04 已发布。主存层能装下全部外溢专家时默认启用，省掉首次使用前的一次拷贝。Qwen4 Q8_0 在 Arc Pro B70 上缓存 60% 专家，单会话快 34%。双 B60、B580 和 A770 实测变化在持平到提升 1.8% 之间。[拓扑与默认条件](https://github.com/rizagp/inferzero/releases/tag/2026.12.21.04)",
+        "**Project Maya 允许同一模型跨 NVIDIA 与 AMD 卡运行** · 1.2.34 已发布。Linux 上的 Mistral 5 Nano 可以由 CUDA 或 HIP 一侧领跑，按专家使用分布拆分工作。第二个进程退出时可退回单侧。[发行说明](https://github.com/mw00/project-maya/releases/tag/v1.2.34)",
+        "**Strata 的 P100 分支公布百万 token 续写实测** · 社区实现。单张 16 GB P100 配 64 GiB 主存，Qwen4 在约 66 万 token 冷提示上预填充为 1,043 token/s。百万档请求先命中了 1,000,797 个 token，余下 18,473 个的处理速度为 991 token/s。[逐档测量](https://github.com/A4ax/Strata/blob/qwen4-p100-terra/P100-QWEN4-1M.md)",
+        "**Glimmer EXL3 在 16 GB 显卡上实测草稿解码** · 社区实现。RTX 5070 Ti 上固定 3.0 位权重、DFlash2 和 KV 精度，逐步替换内核与生成循环后，单用户对照从 94.97 升到 158.4 token/s。温度为 1 的创意写作约 73 token/s，最快配置的输出也有数值差异。[作者逐项对照](https://www.reddit.com/r/LocalLLaMA/comments/1ypxndb/uncensored_muse_glimmer_15_30b_at_152/)",
+        "**TensorRT-LLM 缩短 SM103 稀疏注意力的备用路径** · 已合入。CuTe 内核将校正后的 MXFP8 直接写出。在 640 键形状、每 rank 2,048 token 的算子测试中达到原 CuTe 内核的 1.112 倍。满足条件的原生内核仍是首选。[分派条件与基线](https://github.com/NVIDIA/TensorRT-LLM/pull/24069)",
+        "**TokenSpeed 将融合专家路由阈值降至 48 个 token** · 已合入。SM103 上，DeepSeek-V4.1 路由 384 个专家选 6 个，48 行时单层从 9.65 降到 6.93 微秒。32 行时融合仍较慢，小批次继续走原路径。[CUDA Graph 回放](https://github.com/lightseekorg/tokenspeed/pull/4784)",
+        "**SGLang 接入 Rubin 上的 FlashInfer MegaMoE** · 已合入。SM107 显式选择该后端后，可按 NVFP4、MXFP8、MXFP4 专家权重选择各自的内核与权重布局。部署前要按量化方案核对矩阵支持范围。[后端选择表](https://github.com/sgl-project/sglang/pull/57345)",
+        "**TokenSpeed 为长历史稀疏解码合并索引打分** · 已合入。Blackwell 上最多八行验证查询可共读一块 FP8 或 MXFP4 索引 KV。支持范围包括页长 64、32 个索引头、头维 128，200K 历史的算子基准另列单查询和多查询结果。[支持形状与测量](https://github.com/lightseekorg/tokenspeed/pull/4920)",
+        "**强化学习与后训练（11 条）**",
+        "**TRL 修复异步 GRPO 中已屏蔽样本仍污染梯度的问题** · 12 月 19 日跟踪的补丁已于 21 日合入。极端采样概率比即使最终被屏蔽，先取指数也可能溢出。新路径先清理这些位置，回归中损失、梯度和上报的最大比值均为有限值。[复现与修复](https://github.com/huggingface/trl/pull/9139)",
+        "**TRL 区分训练器等数据的三种原因** · 已合入。新指标分别记录生成端因策略滞后预算、KV 容量或最大并发而等待的时间占比，便于判断应增加采样算力还是调整限制。[指标定义](https://github.com/huggingface/trl/pull/9042)",
+        "**verl 提议让参考策略从同机 actor 分片初始化** · 评审中，需显式开启。八张 H800、Qwen2.5-Math-1.5B 的 GRPO 测试中，FSDP2 两个模型总初始化从 14.20 降至 10.21 秒。参考模型少读一次检查点，之后仍保有独立参数。[分阶段对照](https://github.com/verl-project/verl/pull/9406)",
+        "**verl 把奖励服务故障与真正的零分分开** · 评审中。可选策略在某个回答因连接错误或超时拿到兜底分数时，丢弃该提示的整组样本。答错所得的有效零分仍参与 GRPO 更新。[三组相同分数的来源对照](https://github.com/verl-project/verl/pull/9389)",
+        "**TRL 修正异步训练向 vLLM 同步参数的布局** · 评审中。异步 GRPO 和蒸馏在传输前恢复检查点中的名称与形状，以处理 Transformers 5 加载时重命名或融合的权重。由一个张量拆成多个张量的模型仍有约束。[适用模型与限制](https://github.com/huggingface/trl/pull/9162)",
+        "**TRL 在 Blackwell 上验证异步训练的备用注意力内核** · 评审中。提案切到 FlashAttention 2 内核包第 4 版。B300 上核查 56 种形状，原来在首步失败或挂起的三组 Gemma 3、Qwen3 配置均能完成十步训练，正常配置可能损失速度。[兼容性测试](https://github.com/huggingface/trl/pull/9154)",
+        "**verl 让各 rank 写完再公布最新检查点** · 评审中。分布式训练中，原先 rank 0 可能先更新迭代号或上传目录，新任务恢复时却读不到其他 rank 的数据。提案在写各自分片和对外更新目录之间加同步点。[保存顺序](https://github.com/verl-project/verl/pull/9399)",
+        "**AReaL 提议支持 Ling 3.2 Flash 图文后训练** · 草案。Geometry3K 配方打通 SGLang 采样与 Megatron 上的 SFT、GRPO，训练和生成对齐图像 token，并分批读分布式检查点以限制主存峰值。[配方与实现范围](https://github.com/areal-project/AReaL/pull/2212)",
+        "**SOLO 用已有交互日志做在策略强化学习** · 今日 HF 论文榜收录。作者替换轨迹中的动作或观察，让当前策略识别改动并自动判分，省去重建模拟环境。论文在难度更高的任务与同环境的新任务上对比了行为克隆，也测试了后续接在线 RL。[作者实验](https://arxiv.org/abs/2612.31328)",
+        "**SelfLoop-RL 拆分“省 token”和“做对题”的收益** · 今日 HF 论文榜收录。Ouro-2.6B 做 MATH-500，4,096 token 预算下，390 道题贡献 72% 的节省、正确率只变动 −0.13 个百分点。放宽到 16,384 token 后，整套题少用 31.7% token，正确率反降 1.8 个百分点。[论文与开放模型](https://arxiv.org/abs/2612.28220)",
+        "**RankGPO 用同题视频的相对排名做对齐** · 今日 HF 论文榜收录。奖励更高的样本应有更小的速度场预测误差，模型可从整组顺序学习并保留确定性 ODE 采样器。论文按 GPU 时数与需要随机采样的 GRPO 基线比较了收敛成本。[方法与实验](https://arxiv.org/abs/2612.29448)",
+        "**开源模型与权重（2 条）**",
+        "**DGPP 发布 Muse Glimmer 1.5 的混合精度权重** · 社区衍生版，六个分片公开下载，Apache 2.0 并附上游使用政策。保留原版 BF16 词嵌入和输出头，总权重比 Xylolabs 版多 3.87 GB。在 68,096 个预测位置，与 BF16 首选 token 的一致率达 95.38%，提高 0.223 个百分点。DGPP 0.4.13 提供一、二、四台 Spark 配置。[权重与配对评测](https://huggingface.co/HawkBearPig/Muse-Glimmer-1.5-30B-NVFP4A16-Hybrid) · [部署配置](https://github.com/HawkBearPig/dgpp/releases/tag/v0.4.13)",
+        "**DataifyResearch 发布 MiniMax H3 Singularity V3** · 社区微调，提供 BF16、INT8 及剪枝 INT8 三套可下载权重，沿用 H3 社区许可的地域与用途限制。可沿用 Ref2VA 工作流输入参考图和音频。作者六组样例中的运动表现改善，但细节保真与时间稳定性仍以原基线较好。[模型卡与对照](https://huggingface.co/DataifyResearch/Minimax-h3_Singularity_V3)"
+      ]
+    },
+    {
+      "id": "coverage",
+      "title": {
+        "zh": "采集说明",
+        "en": "Coverage"
+      },
+      "blocks": [
+        "窗口为 12 月 19–21 日。arXiv 接口本轮返回零条，论文按今日 HF Daily Papers 入榜收录。Reddit RSS 返回 404，社区实测经定向检索补入。两份衍生权重均核对了发布者的文件清单。"
+      ]
+    }
+  ]
+}

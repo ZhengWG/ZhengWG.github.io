@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="360" viewBox="0 0 800 360" role="img" aria-labelledby="title desc" font-family="Helvetica Neue, PingFang SC, sans-serif">
+  <title id="title">同一个点积，两个芯片舍入到同一个数</title>
+  <desc id="desc">一个非零 K32 块。缩放后精确点积略小于两个 BF16 邻值的中点。两卡的共同计算路径输出右邻值，与最近可表示值相差一格。</desc>
+  <rect width="800" height="360" rx="14" fill="#f5f8fb"/>
+  <text x="30" y="42" font-size="26" font-weight="bold" fill="#122f45">同一层、同一输入，能对齐到哪一位？</text>
+  <text x="30" y="75" font-size="17" fill="#38566c">作者构造的算例 · 第 0 层真实权重 × 合成激活 · 仅一个非零的 32 元素块</text>
+  <rect x="30" y="100" width="740" height="72" rx="8" fill="#e0edf1"/>
+  <text x="49" y="130" font-size="19" font-weight="bold" fill="#124e59">H200 与 GB200 共用计算顺序</text>
+  <text x="49" y="155" font-size="17" fill="#20444d">每块点积 → 应用缩放因子 → 按固定次序累加 → 写回 BF16</text>
+  <text x="400" y="208" font-size="17" text-anchor="middle" fill="#53376d">精确点积 −23.0625014…，略小于中点</text>
+  <path d="M400 215 L400 242" stroke="#71558c" stroke-width="2"/>
+  <path d="M100 247 L700 247 M100 238 L100 256 M400 238 L400 256 M700 238 L700 256" fill="none" stroke="#496779" stroke-width="3"/>
+  <text x="100" y="282" font-size="20" text-anchor="middle" fill="#174563">−23.125</text>
+  <text x="400" y="282" font-size="19" text-anchor="middle" fill="#485969">中点 −23.0625</text>
+  <text x="700" y="282" font-size="20" text-anchor="middle" fill="#174563">−23.0</text>
+  <text x="100" y="307" font-size="16" text-anchor="middle" fill="#174563">最近的 BF16 值</text>
+  <text x="700" y="307" font-size="16" text-anchor="middle" fill="#174563">两卡实际输出</text>
+  <text x="400" y="339" font-size="17" text-anchor="middle" fill="#38566c">两个相邻 BF16 值相差 0.125，即此处的一个最小间隔</text>
+</svg>

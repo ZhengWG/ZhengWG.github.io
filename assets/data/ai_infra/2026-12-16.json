@@ -1,0 +1,85 @@
+{
+  "date": "2026-12-16",
+  "language": "zh-Hans",
+  "sections": [
+    {
+      "id": "highlights",
+      "title": {
+        "zh": "今日要点",
+        "en": "Highlights"
+      },
+      "blocks": [
+        "用 MI355X 部署 Kimi K3.1 Pro 的多轮服务，可以先按首 token 等待时间和后续生成速度分别选配置。AMD 今天公布的 AgentX 测试中，按每卡每小时 1.50 美元计，在每用户约 104 token/s 时，24 卡分离部署（64 并发）每美元处理 3,801 万个总 token，八卡单机（16 并发）为 2,575 万。16 卡分离部署在八并发下达到每用户 335 token/s，但首 token 的 P90 等待达 27.6 秒。成本数字含缓存命中的输入，迁移前应按自己的多轮前缀命中率复测。[官方对照表与计费口径](https://vllm.ai/blog/2026-12-16-kimi-k31-pro-di-mi355x)"
+      ]
+    },
+    {
+      "id": "deep_read",
+      "title": {
+        "zh": "技术深读",
+        "en": "Technical deep dives"
+      },
+      "blocks": [
+        "**Kimi 多轮推理，解码端该复制还是分片存 KV？** · AMD 公布五档 MI355X 配置。长输入的预填充统一按序列分八片，低并发解码复制稀疏注意力缓存（DSA KV），省下逐步跨卡通信。并发升高时，解码端也按序列分八片，给更多会话留显存。12 月 4 日合入部署配置，10 日合入连接器和内核，今天新增完整测量解读。[部署配置](https://github.com/vllm-project/vllm/pull/71832) · [实现](https://github.com/vllm-project/vllm/pull/71055)\n↳ **沿图看块 10。** 假设解码端缺这个块。编号从零起算，10 除以 8 余 2，因此预填充卡 2 经 RDMA 写给解码卡 2。解码端若用 DCP1，就从卡 2 在机内广播，八卡各留一份。若用 DCP8，就保留这一片。解码端已有的完整 DSA 前缀块还可跳过传输，循环状态和草稿滑窗要各自交接。[广播计划的实现](https://github.com/vllm-project/vllm/blob/9b5f808d65ebc86f1d3cb64b2074acee0a8c85d8/vllm/distributed/kv_transfer/kv_connector/v1/moriio/moriio_connector.py#L974-L999) · [按块归属核对的回归用例](https://github.com/vllm-project/vllm/blob/9b5f808d65ebc86f1d3cb64b2074acee0a8c85d8/tests/v1/kv_connector/unit/test_moriio_write_dcp_fanout.py#L121-L139)\n↳ **首 token 和后续 token 分开量。** 一台预填充、一台解码、单并发的 READ 对照中，只把解码从 DCP8 改为 DCP1，逐 token 延迟由 3.20 降到 2.93 毫秒，首 token 的 P90 却从 1.96 升到 2.41 秒。另一组一预填充、两解码的多轮 WRITE 测试中，跳过本地已有前缀后，八卡合计的单次写入中位数从 1,126 降到 668 MiB。[布局对照与传输测量](https://vllm.ai/blog/2026-12-16-kimi-k31-pro-di-mi355x#bridging-sequence-sharded-prefill-to-replicated-decode)\n↳ **换算自己的成本。** AgentX 每档测一小时，按每卡每小时 1.50 美元计，包含命中缓存的输入，草稿接受率按校准曲线模拟。264 并发的 40 卡配置合计每卡每秒处理 26,283 个总 token，其中输出只有 190.3 个。复测时可固定到达率，分别回放冷、热历史，用真实采样同时记录 P90 首 token、逐 token 延迟和每卡输出吞吐，再决定是否值得增加节点与主存。[多节点原始测试](https://github.com/SemiAnalysisAI/InferenceX/pull/5313) · [单机基线](https://github.com/SemiAnalysisAI/InferenceX/pull/5360)"
+      ],
+      "diagrams": {
+        "0": {
+          "alt": "第 10 号 DSA 块先从预填充卡 2 写入解码卡 2，低并发配置在机内广播，高并发配置就地保留。",
+          "file": "2026-12-16-01.svg"
+        }
+      }
+    },
+    {
+      "id": "updates",
+      "title": {
+        "zh": "其他动态",
+        "en": "Other updates"
+      },
+      "blocks": [
+        "**推理引擎与服务（13 条）**",
+        "**llama.cpp 1.2.0 改进专家缓存** · 正式版。模型可在计算图内查找专家、流水读取磁盘，并在解码时复用预填充工作区。草稿与目标模型也可共享计算缓冲，减少同时加载两者的内存开销。[发行说明](https://github.com/ggml-org/llama.cpp/releases/tag/v1.2.0)",
+        "**Hugging Face 发布 Tokenizers 1.0** · 官方单线程编码测试中，相对 0.23 的最高加速达 50 倍，幅度随文本而变。新版尚缺训练接口、窗口切分和字节偏移，Transformers 当前仍依赖 0.23。[分语料基准与兼容性](https://huggingface.co/blog/tokenizers-v1-release)",
+        "**TikTok 公开 OneTrans 推荐检索的缓存设计** · 生产复盘。同一用户可由副本内不同 GPU 服务，命中主存时逐层回载。单 H20、4K 历史、批量 4，平均引擎批延迟从冷缓存的 103.83 毫秒降到 37.75 毫秒，直接命中显存为 33.91 毫秒。[架构与测量](https://vllm.ai/blog/2026-12-16-vllm-gr-onetrans-production-serving)",
+        "**SGLang 接入 Step-5-Preview 的三层草稿头** · 已合入。显式启用多层投机解码可在一次验证中核对多个位置。八条贪心测试提示中，四条生成的 256 个 token 完全相同，另外四条在候选分数接近时分叉。[实现与逐提示对照](https://github.com/sgl-project/sglang/pull/56992)",
+        "**Dynamo 修正跨部署转移 GPU 配额的时序** · 已合入主干。规划器现在等原 Pod 释放卡再扩另一组。原故障中，配额为五卡却一度有六个 GPU Pod 在运行。修复通过模拟测试，原 H200 集群尚待复测。[故障记录与测试范围](https://github.com/ai-dynamo/dynamo/pull/20755)",
+        "**Mooncake 允许调用方取消在途传输批次** · 已合入经典传输引擎。取消后停止提交和重试剩余分片，已交给网卡的写入仍会完成。调用方可据此决定何时复用目标内存。[取消语义](https://github.com/kvcache-ai/Mooncake/pull/6388)",
+        "**SGLang-Omni 0.3.0 改进流式语音服务** · 正式版包含 MOSS-TD 的预填充和音频编码优化，也修正请求分发后中止时张量并行各卡的配对，避免部分卡继续等待。[发行说明](https://github.com/sgl-project/sglang-omni/releases/tag/v0.3.0)",
+        "**Dynamo 增加 Nemotron 3.5 Decision 8B 单卡服务** · 实验镜像。一次请求里的多个问题可以共享前缀再分别评分。单卡配置覆盖 H100 的 BF16 和 GB300、RTX PRO 6000 的 NVFP4。[镜像与部署配置](https://github.com/ai-dynamo/dynamo/releases/tag/v1.7.1-nemotron-3.5-decision-8b-post.1)",
+        "**vLLM 尝试让草稿模型与快速预填充共用中间状态** · 评审中。Bolt E4B 的草稿头只需读取 42 个块中前 36 个的状态，剩余六个可跳过部分提示位置的计算。回归测试核对了五份草稿输入张量。[实现与验证](https://github.com/vllm-project/vllm/pull/74901)",
+        "**SpillKV 在固定显存下按需重读历史** · 论文实验。近期 token、循环摘要和保留片段放在 GPU，完整文本留在主存。相同滑窗预算下，35B-A3B 的 LongMemEval 得分从 20.5 升至 45.3，代价是检索及重读。[实验](https://arxiv.org/abs/2612.24831)",
+        "**ServeRoofline 用一次短测校准硬件选型** · 论文与工具。用目标卡实测一次后，NVIDIA 各组盲测的每输出 token 延迟中位误差均低于 7%，在 MI350X 上仍为 21.7%–23.3%。[盲测与数据](https://arxiv.org/abs/2612.25078)",
+        "**Basalt 0.8.0 给多模型常驻服务预留 KV 空间** · 正式版。可按模型指定最低 KV 容量，并在启动前查看显存分配计划。超大 DeepSeek 权重包可拆成多个文件加载。[版本与格式](https://github.com/jesdga95/basalt/releases/tag/v0.8.0)",
+        "**Tokspur 0.12.0 公开跨重启的前缀恢复实测** · 已发布。作者在 128 GB M5 Max 上从 SSD 恢复 Qwen4 的 72,035 个前缀 token 用时 1.81 秒，可据此估算重启后的长会话恢复时间。[版本实测](https://github.com/san-digital/tokspur/releases/tag/v0.12.0)",
+        "**内核、硬件与端侧（12 条）**",
+        "**SGLang 在八张 H200 上复测 GLM-5.3-Flash 的 MXFP4** · 官方测量。权重在计算前展开成 FP8，省下的显存给 KV。改用两组双卡预填充加一组四卡解码后，输出吞吐比八卡 FP8 对照高 9.56%，输入吞吐持平。输出负载前缀命中约 99.75%，草稿接受长度模拟为 4.5。[测量与负载](https://www.lmsys.org/blog/2026-12-16-glm53-mxfp4-h200/)",
+        "**Mooncake 修正多网卡轮询偏斜** · 评审中。原实现每刷新一批分片就推进一次对端网卡计数，四张等权网卡会集中走少数链路。两机各四个 12 Gb/s RoCE 虚拟接口，写 1,100 个 64 KiB 块的实测带宽从 11.8 升至 46.7 Gb/s。[传输基准](https://github.com/kvcache-ai/Mooncake/pull/6547)",
+        "**SGLang 给四卡 H20 调整 Hy4-Flash FP8 专家内核** · 评审中。按批量选 Triton 分块，减少稀疏路由时的填充。在作者的 16 并发测试中，输出吞吐从 596 升至 687 token/s，64 并发从 1,075 升至 1,185。[配置与端到端测量](https://github.com/sgl-project/sglang/pull/58796)",
+        "**FlashInfer 提议给 RMSNorm 增加批次无关模式** · 草案。在 SM100、SM103、SM107 上可显式选 cuDNN 后端，同一行样本在批中换位置或更换邻居时保持相同结果，便于核对采样与训练的数值差异。[接口与适配范围](https://github.com/flashinfer-ai/flashinfer/pull/10982)",
+        "**Strata 把 Qwen4 单请求迁到 AMD 主引擎** · 0.2.33 已发布。RX 7900 XT 的 Balanced 档部分权重驻留主存，16K 提示处理达到 2,117 token/s，是上一版的两倍。多并发仍走原引擎。[逐卡分档对照](https://github.com/Niko1221/Strata/releases/tag/v0.2.33)",
+        "**inferzero 在 Intel Arc 上默认启用部分预填充优化** · 12 月 16 日版。Inkling 2 处理 4K 提示时，Arc Pro B70 从 2,051 升至 2,163 token/s，A770 从 1,293 升至 1,336。数据来自设备持有者。[版本测量](https://github.com/rizagp/inferzero/releases/tag/2026.12.16.06)",
+        "**inferd 修正 Mac 上 DeepSeek 长会话的显存增长** · 0.7.7 已发布。作者让 V4.1-Flash-1214 在缓存填满后连续开启 40 个新会话，GPU 内存保持平稳，修复前后回复相同。[发行验收](https://github.com/Incept5-AI/inferd/releases/tag/v0.7.7)",
+        "**MoEShift 修复 Qwen4 在 Metal 上长回答退化** · alpha.10 已发布。专家槽位编号改用独立存储，新序列重置循环状态。在 24 GB M4 Pro 上验证了此前反复输出零的问题。[回归配置](https://github.com/davide-troiani/moeshift/releases/tag/v0.1.0-alpha.10)",
+        "**Diffusers.js 让浏览器直接加载扩散模型权重** · Hugging Face 已发布。JavaScript 管线通过 WebGPU 执行图像、视频及音乐生成，能读取与 Python 对照相同的权重。首次使用需下载并缓存模型，最快内核依赖可选的浏览器特性。[支持范围与设备实测](https://huggingface.co/blog/diffusersjs)",
+        "**CAPE-MoE 按片段建立端侧专家池** · 论文实验。每段共享候选专家，每个 token 仍可独立选择。在每输出 token 搬运同等权重的条件下，指令微调后六项质量测试均超过固定子网对照，吞吐比较为理论估算。[实验与口径](https://arxiv.org/abs/2612.24005)",
+        "**BanDiT 允许同一扩散模型按步改变剪枝率** · 论文实验。骨干权重冻结，小型适配器按当前稀疏度补偿误差。ImageNet 256×256 的 DiT-XL/2 实验削去 40% 计算量后，生成质量接近稠密模型。[剪枝与质量对照](https://arxiv.org/abs/2612.25139)",
+        "**MoE 解码的互连仿真区分带宽和等待开销** · 论文实验。作者回放 DeepSeek-V3 等模型的路由，发现小批量对加宽链路不敏感，大批量则可获益到显存带宽成为瓶颈。结果来自按微基准校准的离散事件模拟。[负载与方法](https://arxiv.org/abs/2612.24012)",
+        "**强化学习与后训练（12 条）**",
+        "**TRL 修复长批次静默算错损失** · 12 月 3 日跟踪的修复今天已合入。CUDA 上启用 `torch.compile` 且有效标签超过 4,096 个 token 时，分块语言模型输出头可能给出错误的对数概率、熵和梯度。使用融合输出头的 SFT、DPO、GRPO 以及分块蒸馏都值得复查。[故障与修复](https://github.com/huggingface/trl/pull/8747)",
+        "**SpeCo 随 RL 策略一起更新草稿模型** · 论文与代码已公开。利用旧策略计算时已有的特征训练草稿，省去额外前向。Qwen3-8B 的 GPU 实验中，采样加速 2.80 倍，计入在线适配后的整步加速为 1.50 倍，NPU 整步为 1.58 倍。[论文](https://arxiv.org/abs/2612.23918) · [实现](https://github.com/verl-project/verl-SpeCo)",
+        "**vLLM 公布 NVIDIA 采样与 Atlas 950 训练的概率对齐实验** · 原型验证。DeepSeek-V4.1-Flash-1017 的 40 层 LoRA 在四张 GPU 采样、八张 NPU 训练。两个 GSM8K 训练步中，更新前采样 token 的 FP32 对数概率逐位一致。长程梯度保真和吞吐仍待测。[实验与边界](https://vllm.ai/blog/2026-12-15-zero-mismatch-gpu-atlas950-deepseek-v41)",
+        "**AReaL 提议用 RDMA 传训练批次** · 评审中。四机回放同一组 1.42–1.54 GiB 张量时，从三个远端生产者取数的均值由 HTTP 与 Base64 路径的 9.69 秒降到 1.44 秒。32 卡整步实验叠加了其他优化，不能单独归因给 RDMA。[分项对照](https://github.com/areal-project/AReaL/pull/2165)",
+        "**verl 测试低秩梯度与 RowAdam 的显存收益** · 评审中。两张 40 GB A100、Qwen3.5-4B、24 步在线 GRPO，稠密 actor 仍训练全部参数，每卡峰值由 AdamW 的 39.37 降至 26.69 GiB。默认优化器仍为 AdamW。[配置与显存分解](https://github.com/verl-project/verl/pull/9302)",
+        "**AReaL 修正断点恢复遗漏 Adam 分片** · 草案。逐层卸载到 CPU 的一阶、二阶矩按 rank 分片写入检查点。双卡 Qwen2.5-7B 恢复后再更新一次，和连续运行不一致的模型分片由 339/678 降至 0/678。[恢复对照](https://github.com/areal-project/AReaL/pull/2177)",
+        "**OpenRLHF 修正大批量 PPO 的 KL 惩罚反号** · 评审中。1,024 个提示各采八个回答时，原控制器的示例系数可变为负值，偏离参考策略反而得到奖励。提案把每次相对调整限制在正负 20%。[数值示例与回归](https://github.com/OpenRLHF/OpenRLHF/pull/1513)",
+        "**TRL 尝试先消费最老策略版本的采样结果** · 评审中。慢组完成后优先训练，减少样本在队列里过期。同负载、20 个随机种子的模拟中，丢组率从 10.9% 降至 0.3%。[队列策略与模拟](https://github.com/huggingface/trl/pull/9041)",
+        "**verl 修正无填充 SFT 的跨样本标签错位** · 评审中。把展平的损失掩码左移时，在每个样本结尾清零，避免上一条样本的最后位置误用下一条样本的标签。[边界用例](https://github.com/verl-project/verl/pull/9294)",
+        "**verl 修正 SGLang 热更新 LoRA 的跨卡同步** · 评审中。各张量并行 rank 都消费权重导出迭代器，再由主 rank 发送更新。跨进程序列化前等待设备复制完成，避免其他卡卡在集合通信或看到未完成的权重。[更新顺序与测试](https://github.com/verl-project/verl/pull/9300)",
+        "**SALTQ 直接按部署位宽微调重要列** · 论文实验。其余量化组只训练零点。Llama-2-7B 和 Qwen2.5-32B 在 INT2 的 GSM8K 对照中至少高 3.8 分，产物无需另挂高精度列或适配器。作者计划开放代码。[精度与训练成本](https://arxiv.org/abs/2612.24385)",
+        "**合并 RL 专家的能力与分布漂移可以分别测量** · 论文实验。直接相加专家更新后，对基础模型的 KL 偏移达到各专家偏移之和的 1.21–1.97 倍。把少量敏感参数恢复为基础值，实验中漂移下降 60%–80%，大部分专项能力得以保留。[合并对照](https://arxiv.org/abs/2612.24751)",
+        "**开源模型与权重（3 条）**",
+        "**RH-H3 Infinite 开放音视频生成的 NVFP4 权重** · 权重可直接下载。八张 RTX 5090 在预热后生成 600.17 秒的 24 fps 音视频，两次端到端耗时约 596 秒。代码采用 Apache 2.0，H3 与 Realita 衍生权重分别沿用上游许可。[论文实测](https://arxiv.org/abs/2612.24571) · [权重与许可](https://huggingface.co/RunningHub-Official/RH-H3-Infinite-Weights)",
+        "**Kreflux 发布单次前向打分的奖励模型** · 7.94B 文本权重按 Apache 2.0 公开下载。A100、批量 8、至多 4,096 token，RewardBench 2 每秒评 26.66 个回答。精确指令遵循子项为 45.63 分，有硬约束时仍需单独校验。[模型权重](https://huggingface.co/Kreflux-AI/Kreflux-Reward-9B/tree/main) · [测量与错例](https://huggingface.co/blog/Kreflux/kreflux-reward-9b)",
+        "**NVIDIA 与 Kumo 公布表格预测模型的部署测量** · 15 日公告，既有权重可直接下载。表格编码器接入 Nemotron 3 Nano 4B，在语言模型仍能容纳的最大测试上下文上，推理速度为直接使用语言模型的 15 倍。表格组件采用 OpenMDW 1.1，语言模型和分词器沿用 NVIDIA 许可。[官方公告](https://huggingface.co/blog/nvidia/nvidia-kumo-labs-tabular-language-prediction-model) · [权重、实验与许可](https://huggingface.co/nvidia/Kumo-Labs-Tabular-Language-Predictor)"
+      ]
+    }
+  ]
+}

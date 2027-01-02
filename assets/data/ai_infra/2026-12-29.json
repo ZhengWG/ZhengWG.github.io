@@ -1,0 +1,94 @@
+{
+  "date": "2026-12-29",
+  "language": "zh-Hans",
+  "sections": [
+    {
+      "id": "highlights",
+      "title": {
+        "zh": "今日要点",
+        "en": "Highlights"
+      },
+      "blocks": [
+        "在八张 B200 上部署 MAGI-2，可对仅用文本提示生成视频的请求试用 Sol-Attn，带图像、视频和音频参考的请求则优先保留稠密注意力。vLLM-Omni 团队在同一套 4 秒、720p 配置下，测得文本提示请求从 31.72 秒降至 25.12 秒，混合参考请求却从 54.48 秒升至 79.76 秒。每组只计时一次，上线前应按素材类型分别复测耗时和音画质量。[上游分组实验](https://vllm.ai/blog/2026-12-29-magi2-day0#video-generation-on-eight-gpus)"
+      ]
+    },
+    {
+      "id": "deep_read",
+      "title": {
+        "zh": "技术深读",
+        "en": "Technical deep dives"
+      },
+      "blocks": [
+        "**MAGI-2 生成视频时，哪些注意力块可以近似？** · vLLM-Omni 发布部署配方和对照实验。Sand AI 已公开 41 个 BF16 权重分片，主模型约 965 GB；模型卡列有专用镜像。权重无需申请即可下载，营利组织内部评估也需取得书面许可。[部署与许可](https://huggingface.co/sand-ai/MAGI-2#license) · [权重提交](https://huggingface.co/sand-ai/MAGI-2/commit/43a3c128df8df62625dde2742306ce401c3cef34)\n↳ **沿一次调用走一遍。** 稠密路径对所有位置逐对计算。显式启用 Sol-Attn 后，算子按 64 个 token 分块，以块摘要筛选可近似的视频交互。图取自回归用例：319 个 token 中，位置 0–128 是视频。首个非视频位置 129 除以 64 向下取整得 2，因此块 2 连同其中最后一个视频 token 一起受保护。块 0、1 也只是允许筛选，相邻或得分高的块对仍做完整计算。确定性模式、窗口注意力与此后端互斥。[保护掩码](https://github.com/vllm-project/vllm-omni/blob/e9bff3bbe1213cc35a8365a66753c62be6206e45/vllm_omni/diffusion/models/magi2/layers/cuda/approx_attention.py#L76-L80) · [回归输入](https://github.com/vllm-project/vllm-omni/blob/e9bff3bbe1213cc35a8365a66753c62be6206e45/tests/diffusion/models/magi2/test_magi2_attention.py#L113-L124) · [后端选择条件](https://github.com/vllm-project/vllm-omni/blob/e9bff3bbe1213cc35a8365a66753c62be6206e45/vllm_omni/diffusion/models/magi2/layers/cuda/approx_attention.py#L13-L30)\n↳ **从算子到整条请求。** 在单张 RTX PRO 6000 上，93,795 个随机 BF16 token 的一次注意力调用从 98.55 降到 27.78 毫秒。八张同款卡根据文本提示生成 4 秒视频，计入编码、16 步去噪、解码和写盘后，从 128.97 降到 79.32 秒。加入混合参考后，受保护的块增多，八张 RTX 仍有收益，八张 B200 则出现开篇所述的反转。部署复测宜固定权重、种子和专家精度，分组记录多轮请求延迟，并单独检查画面和音画同步；原实验未给延迟分布。[算子基线](https://vllm.ai/blog/2026-12-29-magi2-day0#single-gpu-attention-latency) · [逐请求实测](https://vllm.ai/blog/2026-12-29-magi2-day0#video-generation-on-eight-gpus)"
+      ],
+      "diagrams": {
+        "0": {
+          "alt": "第 129 号位置是首个非视频 token，它所在的整个块和后续块都参与稠密计算。",
+          "file": "2026-12-29-01.svg"
+        }
+      }
+    },
+    {
+      "id": "updates",
+      "title": {
+        "zh": "其他动态",
+        "en": "Other updates"
+      },
+      "blocks": [
+        "**推理引擎与服务（14 条）**",
+        "**vLLM-Router 把会话负载计入调度** · 实验构建。16 张 H20-3e、128 个并发会话回放 AgentX，两组前缀命中率均约 95%，平均首 token 延迟从 21.23 降到 15.65 秒，输出吞吐只变动 0.14%。[官方基准](https://vllm.ai/blog/2026-12-28-vllm-router-agent-aware-scheduling)",
+        "**SGLang 接入 Ling 稀疏注意力与 DSpark 验证** · 已合入。索引用池化的 FP8 键选位置，再读原始 BF16 KV；候选已满时仍保留尚未写完的因果块。模型注册另行接入。[上游 PR](https://github.com/sgl-project/sglang/pull/62363)",
+        "**FutureTensor 允许服务重启时复用已预热的权重** · 已合入。预载器把不可变分片分块写入 Mooncake Store，全部就绪才发布清单，减少多个 rank 重读完整分片的流量。[上游 PR](https://github.com/lightseekorg/tokenspeed/pull/5383)",
+        "**Dynamo 将租户命名空间传给 LPX 缓存** · 已合入。支持 cache salt 的后端可按租户隔离前缀缓存；未声明能力的后端仍拒绝带命名空间的请求。[上游 PR](https://github.com/ai-dynamo/dynamo/pull/21551)",
+        "**llama.cpp 恢复会话时保留完整滑窗缓存** · 已发布。b13791 在启用 --swa-full 后保存窗口外单元，让分叉点落在窗口外的会话也能复用公共前缀。[版本说明](https://github.com/ggml-org/llama.cpp/releases/tag/b13791)",
+        "**llama.cpp 修复长会话中缓存键的重复缩放** · 已发布。b13789 移动已做 RoPE 的键时只旋转，避免每次挪动上下文都再乘一次 YaRN 幅度因子。[版本说明](https://github.com/ggml-org/llama.cpp/releases/tag/b13789)",
+        "**TokenSpeed 让空闲副本及时响应前缀读取** · 已合入。单 rank 副本等待新输入时也处理对端查找、固定和释放缓存的请求，去掉读取方等待前端唤醒的延迟。[上游 PR](https://github.com/lightseekorg/tokenspeed/pull/5310)",
+        "**Basalt 用不同模型名共服基础模型和适配器** · 已发布。0.12.0 在五种受支持的模型上为 LoRA 和控制向量分配独立名称，客户端可以逐请求选择。[版本说明](https://github.com/jesdga95/basalt/releases/tag/v0.12.0)",
+        "**Lucebox 发布首个原生服务镜像** · 已发布。0.1.0 提供 CUDA 和 ROCm 镜像；启动器根据架构选草稿，在 DeepSeek V4/V4.1 并发分页服务路径自动关闭草稿。[版本说明](https://github.com/Luce-Org/lucebox/releases/tag/lucebox-v0.1.0)",
+        "**SpliceServe 把跨文档 KV 修复穿插进解码** · 论文实验。在 H20 上预热文档后，对比 SGLang 主存前缀缓存，稠密模型吞吐为 1.60–3.00 倍，MoE 为 1.19–1.43 倍。[论文](https://arxiv.org/abs/2612.45125v1)",
+        "**Cardea 在客户端限制同时进入引擎的完整任务数** · 论文实验。2 GiB KV 缓存、突发到达时，与先来先服务相比，八组负载种子平均多 20.5 个百分点的任务满足全部延迟目标，抢占次数少 97%。[论文](https://arxiv.org/abs/2612.45137v1)",
+        "**TreeStack 为循环层共用一套树验证状态栈** · 论文实验。四个混合架构模型的实验中，调整分支验证顺序后，每请求用于循环状态验证的显存缩小 28–70 倍，释放的空间可留给 KV。[论文](https://arxiv.org/abs/2612.44947v1)",
+        "**LEND 让短窗口草稿借用目标模型的远程上下文** · 论文实验。Qwen3.5-4B 在 32K–1M 输入上，LendSpark 平均每步接受 4.91 个 token，原 DSpark 为 1.87；草稿只用最长 4K 的输入训练。[论文](https://arxiv.org/abs/2612.45079v1)",
+        "**DSparse 每轮最多检索 32 个远端 KV 条目** · 论文实验。四个预选目标注意力头定位连续片段；三个目标模型、六项长上下文及 agent 基准中，相对 DFlash 2 的平均贪心接受长度提高 14.9%–21.2%。[论文](https://arxiv.org/abs/2612.45354v1)",
+        "**内核、硬件与端侧（10 条）**",
+        "**verl 为 AMD gfx950 提供融合交叉熵后端** · 已合入。MI350X 上，TP 为 1、2、4、8 时，Gluon 算子比 TileLang 基线快 3.96–4.78 倍。需显式选择 Gluon，自动选择仍走 Triton。[上游 PR](https://github.com/verl-project/verl/pull/9427)",
+        "**TokenSpeed 缩短 RDNA4 上 Qwen4 的残差混合计算** · 已合入。Radeon AI PRO R9700 上，短批次每次调用从约 65 降到约 24 微秒；Qwen4-35B-A3B 一步解码会调用这个算子 81 次。[上游 PR](https://github.com/lightseekorg/tokenspeed/pull/5130)",
+        "**TokenSpeed 合并 FP8 嵌入查表与缩放** · 已合入。设备端一次读取后用 FP32 乘比例，1,024 个 token 的局部查表图重放中位数从 28.55 降到 9.55 微秒。[上游 PR](https://github.com/lightseekorg/tokenspeed/pull/5115)",
+        "**DFlash2 验证可以省去全词表草稿概率表** · 已合入。TokenSpeed 的 FlashInfer CUDA 路径对满足条件的链式和块式验证只保存稀疏候选，并与稠密参考逐位对照。[上游 PR](https://github.com/lightseekorg/tokenspeed/pull/5385)",
+        "**Mooncake 在打开设备前过滤 RDMA 网卡** · 已合入。八网卡主机只选一张时，关闭 CUDA 的 TENT 初始化中位数从 112 降到 44 毫秒。测量针对启动阶段。[上游 PR](https://github.com/kvcache-ai/Mooncake/pull/6902)",
+        "**KV-Kashin 压缩键缓存，解码时无需查码本** · 论文实验。单 H200 的 SGLang 原型中，KV 容量达到 BF16 的 6.9 倍，端到端吞吐最高 1.3 倍；两者衡量的是不同部署收益。[论文](https://arxiv.org/abs/2612.44913v1)",
+        "**llama.cpp 修复 Intel GPU 长上下文注意力** · 已发布。b13792 修复 OpenCL FlashAttention 在上下文达到 2,048 时的问题，端侧验证应覆盖这个长度边界。[版本说明](https://github.com/ggml-org/llama.cpp/releases/tag/b13792)",
+        "**PegaInfer 接入 Qwen4-35B-A3B-FP8** · 已合入。CUDA 路径加入该模型后，长提示预填充分块执行，避免一次处理整段输入。[长提示实现](https://github.com/pegainfer-project/pegainfer/commit/7f25693aed265f8e7b85ea4c4c8e3eaa92bf4cdd)",
+        "**Oktin 把 ROCm 分派接入常驻服务** · 0.1.4.1 已发布。服务可装载 Q4_G64 权重并在回退 CPU 时提示；版本说明仍将 AMD 实机验证列为待完成。[版本说明](https://github.com/oktin-labs/oktin/releases/tag/v0.1.4.1)",
+        "**Infernix 让并发请求共享专家搬运** · 已发布。Windows 12.29.1 为 Mistral 5 Nano 跨提示复用专家传输，并把下一批复制与当前解码重叠，面向长会话和多提示场景。[版本说明](https://github.com/Wallawalla47/Infernix/releases/tag/windows-2026.12.29.1)",
+        "**强化学习与后训练（12 条）**",
+        "**vime 0.4.0 将在线草稿训练用于跨节点 rollout** · 已发布。Qwen3-30B-A3B 采用 DSpark 后，平均 rollout 从 93.1 降到 46.0 秒，整步训练从 178.3 降到 147.0 秒。[训练实验](https://vllm.ai/blog/2026-12-29-vime-v0-4-0)",
+        "**TRL 1.21 发布按检查点布局同步 vLLM 权重的修复** · 已发布。在线训练器把 Transformers 加载时重命名或融合的权重还原成检查点布局，修复 Gemma 3 等模型首次同步失败。[版本说明](https://github.com/huggingface/trl/releases/tag/v1.21.0)",
+        "**Miles 缩短 rollout 子进程启动等待** · 28 日已合入。Qwen2.5-7B 在单机 4×H100 每步启动 512 次 agent 调用，避开对大进程的 fork 后，30 步的单步 rollout 中位数从 161–163 秒降到 109 秒。[实现与运行日志](https://github.com/radixark/miles/pull/5570)",
+        "**Prime-RL 限制 CPU 卸载时积压的 GPU 梯度** · 28 日已合入。16 张 B200 回放中，每个 rank 的默认 4 GiB 预算把最大积压从 17.69 压到 3.90 GiB，分配重试从 69 次降到 6 次，两组整步峰值均为 126.59 GiB。[对照实验](https://github.com/PrimeIntellect-ai/prime-rl/pull/5442)",
+        "**verl 让 vLLM 工作进程直接接收训练权重** · 28 日已合入。分片点对点同步去掉中转进程，接收端把分桶数据写进模型并等设备完成后才确认，训练端可以安全复用该槽位。[权重同步实现](https://github.com/verl-project/verl/pull/9560)",
+        "**verl 修正确定性 rollout 的请求分配** · 28 日已合入。V1 同步训练开启完全确定性时，为请求区分标识和采样种子，并稳定轨迹顺序，避免同组重复回答或所有请求挤到单副本。[训练端修复](https://github.com/verl-project/verl/pull/9573)",
+        "**TRL 可从 MXFP8 权重启动全量微调** · 28 日已合入。按模型名加载时先反量化，修复纯量化权重在初始化时被拒的问题；作者用 0.5B 检查点跑通 SFT，MiniMax 大模型仍待验证。[实现与验证范围](https://github.com/huggingface/trl/pull/9188)",
+        "**verl 将投机解码接受率和接受长度写入训练日志** · 已合入。V1 训练器可从 vLLM 取回指标；需同时开启 rollout.mtp 的两项开关，仅配置引擎的投机参数不会采集。[上游 PR](https://github.com/verl-project/verl/pull/9270)",
+        "**verl 共置训练绕过同卡 HIXL 环回传输** · 已合入。同机同一物理 NPU 上的训练和 rollout 进程复用已打开的 IPC 视图，处理 Ascend 950DT 上环回传输卡住的问题。[上游 PR](https://github.com/verl-project/verl/pull/9622)",
+        "**AReaL 在 Megatron 输入处理中保留预打包样本边界** · 已合入。启用 packed SFT 后，填充、标签移位和 token 计数沿用原分段，防止一个样本末尾的监督跨入下一样本。[上游 PR](https://github.com/areal-project/AReaL/pull/2256)",
+        "**稀疏激活重放揭示训练与采样的梯度偏差** · 论文实验。30B 模型上，同样传四个内部状态，均匀放置比集中放置更接近稠密重放，平均策略梯度误差从 10.78% 降到 1.79%；该指标与任务分数的排序并不总一致。[论文](https://arxiv.org/abs/2612.44577v1)",
+        "**RaS 按解题过程筛选进入优化器的轨迹** · 论文实验。外部评审给已验证正确的轨迹排序，再匹配错误轨迹，把参与策略更新的集合减半。生成阶段仍采齐全部 rollout，二值奖励规则保持一致。[论文](https://arxiv.org/abs/2612.44752v1)",
+        "**开源模型与权重（3 条）**",
+        "**MiniCPM-o 5.5 发布全双工模型权重** · Apache-2.0，公开下载。35B-A3B 模型可边听边积累工具调用参数，客户端收到完整调用后执行，再把结果送回同一语音会话。[双工调用实例](https://vllm.ai/blog/2026-12-29-minicpm-o-5-5) · [官方权重](https://huggingface.co/openbmb/MiniCPM-o-5_5/tree/main)",
+        "**NVIDIA 为 Dory2.0-4B 补发 NVFP4 GGUF** · 28 日公开下载，OpenMDW-1.1。单文件 4.64 GB，模型卡给出专用 llama.cpp 分支；改变循环次数可调节每个输出 token 的计算量。[模型卡与运行条件](https://huggingface.co/nvidia/NVIDIA-Nemotron-Labs-Dory2.0-4B-NVFP4-GGUF)",
+        "**Uni-Merge 发布 Qwen4 十合一专长权重** · 27 日公开下载，Apache-2.0，28 日补齐逐专家评估。三个完整模型和七个适配器合入同一稀疏 MoE；官方 Q4_K_M 两分片合计 41.10 GiB，多模态另需视觉投影文件。[模型卡与分片清单](https://huggingface.co/inclusionAI/Uni-Merge-Qwen4-35B-A3B-General-10in1)"
+      ]
+    },
+    {
+      "id": "coverage",
+      "title": {
+        "zh": "采集说明",
+        "en": "Coverage"
+      },
+      "blocks": [
+        "覆盖 12 月 27–29 日公开更新。Reddit 抓取返回 404；补查了官方博客、版本与权重提交。本期将 MAGI-2 权重与服务实验合为一条深读，补入 28 日已合入但未刊出的训练更新。"
+      ]
+    }
+  ]
+}

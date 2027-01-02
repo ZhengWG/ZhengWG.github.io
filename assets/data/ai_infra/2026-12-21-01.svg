@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="780" height="316" viewBox="0 0 780 316" role="img" aria-labelledby="title desc" font-family="PingFang SC, sans-serif">
+  <title id="title">Ocak 如何选择可恢复的历史</title>
+  <desc id="desc">取自前缀匹配单测。两个快照保存前三或前五个 token。六个 token 的输入命中五个，五个 token 的同长输入只能命中三个。</desc>
+  <rect width="780" height="316" rx="14" fill="#f4f7fa"/>
+  <text x="28" y="40" font-size="24" font-weight="bold" fill="#193246">最后一个输入 token 要留给前向计算</text>
+  <text x="28" y="74" font-size="17" fill="#374e60">单测节选 · 数字为 token ID；每份快照对应一次完整的已计算历史</text>
+  <rect x="28" y="95" width="724" height="45" rx="8" fill="#dae6ee"/>
+  <text x="46" y="124" font-size="18" fill="#193246">主存可用快照　 A  [1, 2, 3]　　　 B  [1, 2, 3, 4, 5]</text>
+  <text x="30" y="169" font-size="16" fill="#41576a">新槽收到的输入</text>
+  <text x="350" y="169" font-size="16" fill="#41576a">可恢复的最长快照</text>
+  <text x="581" y="169" font-size="16" fill="#41576a">仍需前向</text>
+  <rect x="28" y="181" width="724" height="45" rx="5" fill="#d9efe8"/>
+  <text x="46" y="210" font-size="19" fill="#153c37">[1, 2, 3, 4, 5, 6]</text>
+  <text x="350" y="210" font-size="18" fill="#153c37">B · 恢复 5 个</text>
+  <text x="581" y="210" font-size="18" fill="#153c37">[6]</text>
+  <rect x="28" y="235" width="724" height="45" rx="5" fill="#f2e5ce"/>
+  <text x="46" y="264" font-size="19" fill="#514027">[1, 2, 3, 4, 5]</text>
+  <text x="350" y="264" font-size="18" fill="#514027">A · 恢复 3 个</text>
+  <text x="581" y="264" font-size="18" fill="#514027">[4, 5]</text>
+  <text x="30" y="301" font-size="15" fill="#41576a">第二行中 B 与输入等长，恢复 B 后没有 token 可供前向，因此选 A。</text>
+</svg>

@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 318" width="720" height="318" font-family="sans-serif">
+<title>GLM-5.4 循环层在第二遍读取两组 KV</title>
+<rect width="720" height="318" fill="#f7f9fa"/>
+<text x="24" y="38" font-size="24" font-weight="bold" fill="#17334b">同一层权重走两遍，第二遍从哪里读 KV？</text>
+<text x="24" y="67" font-size="16" fill="#314d62">演算示例 · 序列已有 4,096 个位置（0–4,095）· 只看一对循环层</text>
+<rect x="24" y="91" width="318" height="102" rx="8" fill="#dfecf7"/>
+<text x="40" y="120" font-size="19" font-weight="bold" fill="#163e60">第一遍保存的全长 KV</text>
+<text x="40" y="149" font-size="16" fill="#163e60">复用第一遍选出的索引</text>
+<text x="40" y="175" font-size="16" fill="#163e60">从 4,096 个位置中最多读 2,048 个</text>
+<rect x="378" y="91" width="318" height="102" rx="8" fill="#dcefe9"/>
+<text x="394" y="120" font-size="19" font-weight="bold" fill="#185547">第二遍写入的近期 KV</text>
+<text x="394" y="149" font-size="16" fill="#185547">读位置 3,968–4,095（含两端）</text>
+<text x="394" y="175" font-size="16" fill="#185547">4,095 − 3,968 + 1 = 128 个位置</text>
+<path d="M183 193v19h354v-19 M360 212v17 m-5 -6 5 6 5 -6" stroke="#365367" stroke-width="2" fill="none"/>
+<rect x="24" y="233" width="672" height="62" rx="7" fill="#263e50"/>
+<text x="42" y="260" font-size="18" font-weight="bold" fill="white">两组 KV 共同归一化，得到一次注意力输出</text>
+<text x="42" y="283" font-size="15" fill="white">同一个序列位置在两遍中可有不同的 KV；第二遍无需重跑历史索引器。</text>
+</svg>

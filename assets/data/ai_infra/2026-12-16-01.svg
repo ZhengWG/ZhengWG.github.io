@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 780 332" width="780" height="332" role="img" aria-labelledby="title desc" font-family="PingFang SC, Helvetica, sans-serif">
+  <title id="title">Kimi 的第 10 号稀疏注意力缓存块如何跨节点</title>
+  <desc id="desc">按块编号从零起算。预填充端以八卡分片，第 10 号块归卡 2。跨机写入解码卡 2 后，复制模式在机内广播，分片模式就地保留。</desc>
+  <rect width="780" height="332" rx="14" fill="#f4f7f8"/>
+  <text x="24" y="39" font-size="24" font-weight="bold" fill="#172e39">一个未命中的 DSA 块，跨机只写一份</text>
+  <text x="24" y="67" font-size="16" fill="#405661">演算示例 · 块与卡都从 0 编号 · 每节点 8 张 MI355X</text>
+  <rect x="24" y="92" width="295" height="80" rx="9" fill="#dfebf0"/>
+  <text x="42" y="123" font-size="19" font-weight="bold" fill="#172e39">预填充端按序列分片</text>
+  <text x="42" y="151" font-size="17" fill="#203b48">块 10 → 10 mod 8 = 卡 2</text>
+  <path d="M 320 132 H 447 M 438 125 L 447 132 L 438 139" stroke="#42626f" stroke-width="3" fill="none"/>
+  <text x="382" y="117" text-anchor="middle" font-size="15" fill="#30505e">跨机 RDMA</text>
+  <rect x="455" y="92" width="301" height="80" rx="9" fill="#d9ece7"/>
+  <text x="474" y="123" font-size="19" font-weight="bold" fill="#183e38">解码端卡 2 收到块 10</text>
+  <text x="474" y="151" font-size="17" fill="#214f47">同编号卡之间写入一次</text>
+  <path d="M 604 172 V 193 H 202 V 212 M 604 193 V 212" fill="none" stroke="#59747c" stroke-width="2"/>
+  <rect x="24" y="212" width="359" height="94" rx="9" fill="#e5edf4"/>
+  <text x="42" y="244" font-size="19" font-weight="bold" fill="#173448">DCP1 · 低并发解码</text>
+  <text x="42" y="273" font-size="16" fill="#304f60">机内广播，8 张卡都能读取块 10。</text>
+  <rect x="399" y="212" width="357" height="94" rx="9" fill="#e0efea"/>
+  <text x="417" y="244" font-size="19" font-weight="bold" fill="#183e38">DCP8 · 高并发解码</text>
+  <text x="417" y="273" font-size="16" fill="#214f47">块 10 留在卡 2，保留分片容量。</text>
+</svg>
